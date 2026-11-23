@@ -1,0 +1,221 @@
+{
+  "schemaVersion": 1,
+  "id": "java-practice-exam",
+  "activeBranchId": "exam",
+  "branches": [
+    {
+      "id": "exam",
+      "parentBranchId": null,
+      "originMessageId": null,
+      "depth": 0,
+      "title": "Java Practice Exam",
+      "summary": "通过选择题、代码分析和编程题，复习 Java 面向对象编程。",
+      "keywords": [
+        "Java",
+        "考试复习",
+        "面向对象"
+      ],
+      "createdAt": "2025-06-18T09:30:00.000Z",
+      "updatedAt": "2025-06-18T09:30:00.000Z",
+      "messages": [
+        {
+          "id": "exam-m1",
+          "branchId": "exam",
+          "role": "user",
+          "content": "Q1 · 选择题\n下列哪一个关键字可以让一个类继承另一个类？",
+          "createdAt": "2025-06-18T09:30:00.000Z"
+        },
+        {
+          "id": "exam-m2",
+          "branchId": "exam",
+          "role": "assistant",
+          "content": "答案是 extends。Java 使用 extends 声明类的继承关系，使用 implements 实现接口。",
+          "createdAt": "2025-06-18T09:30:00.000Z"
+        },
+        {
+          "id": "exam-m3",
+          "branchId": "exam",
+          "role": "user",
+          "content": "Q2 · 代码分析\n创建子类实例时，父类和子类的构造器按什么顺序执行？",
+          "createdAt": "2025-06-18T09:30:00.000Z"
+        },
+        {
+          "id": "exam-m4",
+          "branchId": "exam",
+          "role": "assistant",
+          "content": "先执行父类构造器，再执行子类构造器。可以沿两条支线深入讨论构造器和多态。",
+          "createdAt": "2025-06-18T09:30:00.000Z"
+        },
+        {
+          "id": "exam-m5",
+          "branchId": "exam",
+          "role": "user",
+          "content": "Q3 · 编程题\n设计一个 Shape 基类，用 Circle 和 Rectangle 实现面积计算。",
+          "createdAt": "2025-06-18T09:30:00.000Z"
+        },
+        {
+          "id": "exam-m6",
+          "branchId": "exam",
+          "role": "assistant",
+          "content": "将 area() 定义为抽象方法，在两个子类中分别实现。通过 Shape 引用即可统一调用。",
+          "createdAt": "2025-06-18T09:30:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "constructor",
+      "parentBranchId": "exam",
+      "originMessageId": "exam-m3",
+      "depth": 1,
+      "title": "构造器",
+      "summary": "了解对象初始化与构造器调用顺序。",
+      "keywords": [
+        "初始化",
+        "构造器"
+      ],
+      "createdAt": "2025-06-18T09:30:00.000Z",
+      "updatedAt": "2025-06-18T09:30:00.000Z",
+      "messages": [
+        {
+          "id": "constructor-m1",
+          "branchId": "constructor",
+          "role": "user",
+          "content": "构造器可以被继承吗？",
+          "createdAt": "2025-06-18T09:30:00.000Z"
+        },
+        {
+          "id": "constructor-m2",
+          "branchId": "constructor",
+          "role": "assistant",
+          "content": "不能。每个类声明自己的构造器，子类可以调用父类的构造器。",
+          "createdAt": "2025-06-18T09:30:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "poly",
+      "parentBranchId": "exam",
+      "originMessageId": "exam-m3",
+      "depth": 1,
+      "title": "继承与多态",
+      "summary": "区分引用类型与运行时类型。",
+      "keywords": [
+        "继承",
+        "动态绑定"
+      ],
+      "createdAt": "2025-06-18T09:30:00.000Z",
+      "updatedAt": "2025-06-18T09:30:00.000Z",
+      "messages": [
+        {
+          "id": "poly-m1",
+          "branchId": "poly",
+          "role": "user",
+          "content": "父类引用指向子类实例时，会调用哪一个重写方法？",
+          "createdAt": "2025-06-18T09:30:00.000Z"
+        },
+        {
+          "id": "poly-m2",
+          "branchId": "poly",
+          "role": "assistant",
+          "content": "实例方法依据对象的运行时类型进行动态分派。",
+          "createdAt": "2025-06-18T09:30:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "super",
+      "parentBranchId": "constructor",
+      "originMessageId": "constructor-m2",
+      "depth": 2,
+      "title": "super()",
+      "summary": "在子类中调用父类的构造器。",
+      "keywords": [
+        "super",
+        "父类"
+      ],
+      "createdAt": "2025-06-18T09:30:00.000Z",
+      "updatedAt": "2025-06-18T09:30:00.000Z",
+      "messages": [
+        {
+          "id": "super-m1",
+          "branchId": "super",
+          "role": "user",
+          "content": "隐式 super() 调用的是哪个构造器？",
+          "createdAt": "2025-06-18T09:30:00.000Z"
+        },
+        {
+          "id": "super-m2",
+          "branchId": "super",
+          "role": "assistant",
+          "content": "它调用父类可访问的无参构造器。",
+          "createdAt": "2025-06-18T09:30:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "this",
+      "parentBranchId": "super",
+      "originMessageId": "super-m2",
+      "depth": 3,
+      "title": "super() 与 this() 的区别",
+      "summary": "比较父类构造器调用与同类构造器委托。",
+      "keywords": [
+        "this",
+        "构造器链"
+      ],
+      "createdAt": "2025-06-18T09:30:00.000Z",
+      "updatedAt": "2025-06-18T09:30:00.000Z",
+      "messages": [
+        {
+          "id": "this-m1",
+          "branchId": "this",
+          "role": "user",
+          "content": "this() 与 super() 分别指向哪里？",
+          "createdAt": "2025-06-18T09:30:00.000Z"
+        },
+        {
+          "id": "this-m2",
+          "branchId": "this",
+          "role": "assistant",
+          "content": "this() 委托给本类的另一个构造器，super() 调用直接父类的构造器。",
+          "createdAt": "2025-06-18T09:30:00.000Z"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "id": "q1",
+      "branchId": "exam",
+      "firstMessageId": "exam-m1",
+      "lastMessageId": "exam-m2",
+      "title": "Q1：选择题",
+      "summary": "Java 继承关键字",
+      "keywords": [
+        "extends"
+      ]
+    },
+    {
+      "id": "q2",
+      "branchId": "exam",
+      "firstMessageId": "exam-m3",
+      "lastMessageId": "exam-m4",
+      "title": "Q2：代码分析",
+      "summary": "对象初始化顺序",
+      "keywords": [
+        "构造器"
+      ]
+    },
+    {
+      "id": "q3",
+      "branchId": "exam",
+      "firstMessageId": "exam-m5",
+      "lastMessageId": "exam-m6",
+      "title": "Q3：编程题",
+      "summary": "实现图形面积计算",
+      "keywords": [
+        "抽象类"
+      ]
+    }
+  ]
+}
