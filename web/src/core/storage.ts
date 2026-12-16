@@ -44,6 +44,18 @@ export function parseConversation(json: string): Conversation {
     for (const m of b.messages) {
       if (
         !object(m) ||
+        (m.files !== undefined &&
+          (!Array.isArray(m.files) ||
+            !m.files.every(
+              (f) =>
+                object(f) &&
+                nonempty(f.name) &&
+                (f.data === undefined ||
+                  (string(f.data) &&
+                    /^data:(image\/(jpeg|png|webp|gif)|application\/octet-stream);base64,[A-Za-z0-9+\/=]+$/.test(
+                      f.data,
+                    ))),
+            ))) ||
         m.branchId !== b.id ||
         !["assistant", "user"].includes(String(m.role)) ||
         typeof m.role !== "string" ||
@@ -85,6 +97,19 @@ export function parseConversation(json: string): Conversation {
     if (
       start < 0 ||
       messages.findIndex((m) => m.id === s.lastMessageId) < start
+    )
+      return invalid();
+  }
+  const topics = new Map(tree.segments.map((s) => [s.id, s]));
+  for (const b of tree.branches) {
+    if (b.originSegmentId === undefined) continue;
+    const s = topics.get(b.originSegmentId);
+    if (!s || s.branchId !== b.parentBranchId) return invalid();
+    const messages = byId.get(s.branchId)!.messages;
+    const index = messages.findIndex((m) => m.id === b.originMessageId);
+    if (
+      index < messages.findIndex((m) => m.id === s.firstMessageId) ||
+      index > messages.findIndex((m) => m.id === s.lastMessageId)
     )
       return invalid();
   }

@@ -35,6 +35,17 @@ export function layout(
 ): Card[] {
   const cards: Card[] = [];
   const root = main(tree);
+  const byId = new Map(tree.branches.map((b) => [b.id, b]));
+  const descendants = new Map<string, typeof tree.branches>();
+  const topics = new Map<string, typeof tree.segments>();
+  function push<T>(map: Map<string, T[]>, key: string, value: T) {
+    const items = map.get(key);
+    if (items) items.push(value);
+    else map.set(key, [value]);
+  }
+  for (const b of tree.branches)
+    if (b.parentBranchId) push(descendants, b.parentBranchId, b);
+  for (const s of tree.segments) push(topics, s.branchId, s);
   function visit(
     id: string,
     x: number,
@@ -43,14 +54,14 @@ export function layout(
     parent?: string,
     connector: Card["connector"] = "down",
   ): number {
-    const b = tree.branches.find((b) => b.id === id)!;
-    const children = tree.branches.filter((c) => c.parentBranchId === id);
-    const segments = tree.segments.filter((s) => s.branchId === id);
+    const b = byId.get(id)!;
+    const children = descendants.get(id) ?? [];
+    const segments = topics.get(id) ?? [];
     const card: Card = {
       id,
       branchId: id,
       title: b.title,
-      detail: b.messages.length + " 条消息",
+      detail: b.summary || b.messages.length + " 条消息",
       depth: b.depth,
       x,
       y,
@@ -66,8 +77,9 @@ export function layout(
       sibling = 0;
     const groups = new Map<string, typeof children>();
     for (const c of children) {
-      const anchor = segmentFor(tree, id, c.originMessageId!)?.id ?? id;
-      groups.set(anchor, [...(groups.get(anchor) ?? []), c]);
+      const anchor =
+        c.originSegmentId ?? segmentFor(tree, id, c.originMessageId!)?.id ?? id;
+      push(groups, anchor, c);
     }
     const reserved = [y, y];
     function placeChildren(anchor: string, row: number) {
@@ -101,11 +113,11 @@ export function layout(
         parent: prior,
         y: row,
         connector: "down",
-        collapsible: false,
+        collapsible: groups.has(s.id),
       });
       prior = s.id;
       next += 110;
-      placeChildren(prior, row);
+      if (!folded.has(prior)) placeChildren(prior, row);
     }
     return Math.max(next, ...reserved);
   }

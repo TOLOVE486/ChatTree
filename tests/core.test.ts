@@ -178,3 +178,88 @@ test("Skill v1 七种指令与错误响应", () => {
   assert.equal(failure.ok, false);
   assert.equal(failure.conversation, start);
 });
+
+import { topic, append, removeNode } from "../web/src/core/nodes";
+import { choices, paste } from "../web/src/core/import";
+const meta = { title: "新增主题", summary: "主题摘要", keywords: ["主题"] };
+test("主线连续新增 101 个节点与中间插入，主题内追加消息", () => {
+  const original = fixture();
+  let tree = original;
+  for (let i = 0; i < 101; i++) tree = topic(tree, meta, "", "内容" + i).tree;
+  assert.equal(tree.segments.length, 104);
+  const added = topic(tree, meta, "q2", "中间插入");
+  tree = append(added.tree, "exam", "回答", "assistant", added.id);
+  assert.equal(tree.segments[1].id, added.id);
+  assert.deepEqual(
+    main(tree)
+      .messages.slice(2, 4)
+      .map((m) => m.content),
+    ["中间插入", "回答"],
+  );
+  assert.equal(
+    layout(tree, new Set()).find((c) => c.id === added.id)?.depth,
+    0,
+  );
+  assert.equal(branch(tree, "constructor").originMessageId, "exam-m3");
+  assert.equal(main(original).messages.length, 6);
+  assert.throws(() => topic(tree, meta, "", ["exam-m3", "exam-m1"]));
+});
+test("重复主题范围保留原锚点，删除可提升子支线或移除子树", () => {
+  const { tree } = topic(fixture(), meta, "q2", ["exam-m3", "exam-m4"]);
+  assert.equal(
+    layout(tree, new Set()).find((c) => c.id === "constructor")?.parent,
+    "q2",
+  );
+  const kept = removeNode(tree, "constructor", true);
+  assert.equal(branch(kept, "super").depth, 1);
+  assert.equal(branch(kept, "super").originMessageId, "exam-m3");
+  assert.equal(branch(kept, "this").depth, 2);
+  assert.equal(removeNode(tree, "q2", false).branches.length, 1);
+  const detached = removeNode(tree, "q2", true);
+  assert.equal(detached.branches.length, 5);
+  assert.deepEqual(main(detached).messages, main(tree).messages);
+  assert.throws(() => removeNode(tree, "exam", true));
+  branch(tree, "constructor").originSegmentId = "q3";
+  assert.throws(() => parseConversation(serialize(tree)));
+});
+test("粘贴与 ChatGPT 多路径、缺失附件、循环校验", async () => {
+  assert.deepEqual(
+    main(paste("用户：问题\n助手：回答")).messages.map((m) => m.role),
+    ["user", "assistant"],
+  );
+  const mapping = {
+    a: {
+      message: {
+        author: { role: "user" },
+        content: {
+          parts: ["问题", { asset_pointer: "file-service://file-x" }],
+        },
+      },
+    },
+    b: {
+      parent: "a",
+      message: { author: { role: "assistant" }, content: { parts: ["回答"] } },
+    },
+    c: {
+      parent: "a",
+      message: { author: { role: "assistant" }, content: { parts: ["其他"] } },
+    },
+  };
+  const list = await choices(
+    new File(
+      [JSON.stringify([{ mapping, current_node: "c" }])],
+      "conversations.json",
+    ),
+  );
+  assert.equal(list.length, 2);
+  const tree = await list[0].read();
+  assert.equal(main(tree).messages[1].content, "其他");
+  assert.deepEqual(main(tree).messages[0].files, [{ name: "file-x" }]);
+  mapping.c.parent = "c";
+  const broken = await choices(
+    new File([JSON.stringify({ mapping, current_node: "c" })], "c.json"),
+  );
+  await assert.rejects(broken[0].read());
+  main(tree).messages[0].files![0].data = "https://example.com/x";
+  assert.throws(() => parseConversation(serialize(tree)));
+});

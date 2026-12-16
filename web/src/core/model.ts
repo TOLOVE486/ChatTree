@@ -6,6 +6,7 @@ export interface Metadata {
   keywords: string[];
 }
 export interface Message {
+  files?: { name: string; data?: string }[];
   id: string;
   branchId: string;
   role: Role;
@@ -16,6 +17,7 @@ export interface Branch extends Metadata {
   id: string;
   parentBranchId: string | null;
   originMessageId: string | null;
+  originSegmentId?: string;
   depth: Depth;
   messages: Message[];
   createdAt: string;
