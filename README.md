@@ -1,10 +1,12 @@
-# ChatTree 0.3.0
+# ChatTree 0.3.1
 
 在本地整理 ChatGPT 长对话。首次启动会读取旧版存档，没有存档时显示 Java Practice Exam 示例。
 
 ## Windows 快速启动
 
-[下载 ChatTree-windows-v0.3.0.zip](https://github.com/TOLOVE486/ChatTree/archive/refs/heads/windows-v0.3.0.zip)。已安装 Node.js 的用户可以将压缩包全部解压到新目录，双击 Start-ChatTree.cmd，保持终端开启。若未自动打开，请访问 http://127.0.0.1:5272/ 并检查左上角 v0.3.0 标识。
+[下载 ChatTree-windows-v0.3.1.zip](https://github.com/TOLOVE486/ChatTree/archive/refs/heads/windows-v0.3.1.zip)。已安装 Node.js 的用户可以将压缩包全部解压到新目录，双击 Start-ChatTree.cmd，保持终端开启。若未自动打开，请访问 http://127.0.0.1:5272/ 并检查左上角 v0.3.1 标识。
+
+若双击无反应，在解压后的文件夹地址栏输入 cmd 并回车，运行 `node serve.cjs` 查看启动结果。若旧版仍在运行，请先在旧窗口按 Ctrl+C。
 
 main 分支的 Code → Download ZIP 和 Source code 只含源码，需按下文安装依赖并构建后才能使用启动脚本。不同地址或端口的浏览器存储彼此独立，迁移旧记录请先在旧页面导出 JSON。
 

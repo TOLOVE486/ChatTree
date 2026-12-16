@@ -15,6 +15,19 @@ const types = {
   ".ttf": "font/ttf",
 };
 const port = Number(process.argv[2] || 5272);
+const url = "http://127.0.0.1:" + port + "/";
+function openPage() {
+  console.log("请在浏览器打开 " + url + " 并保持服务窗口打开。");
+  if (process.platform === "win32") {
+    require("node:child_process").execFile(
+      "rundll32.exe",
+      ["url.dll,FileProtocolHandler", url],
+      (err) => {
+        if (err) console.log("未能自动打开浏览器，请手动访问 " + url);
+      },
+    );
+  }
+}
 http
   .createServer((req, res) => {
     if (req.url === "/api/chat") return chat(req, res);
@@ -32,22 +45,31 @@ http
     fs.createReadStream(path.join(dist, file)).pipe(res);
   })
   .on("error", (err) => {
-    console.error(
-      err.code === "EADDRINUSE"
-        ? "Port already in use. Close the previous ChatTree server and retry."
-        : err.message,
-    );
-    process.exitCode = 1;
+    if (err.code !== "EADDRINUSE") {
+      console.error(err.message);
+      process.exitCode = 1;
+      return;
+    }
+    console.log("端口 " + port + " 已被占用，正在检查 ChatTree 是否已启动…");
+    fetch(url, { redirect: "error", signal: AbortSignal.timeout(2500) })
+      .then(async (response) => {
+        const page = await response.text();
+        if (
+          response.ok &&
+          page.includes("<title>ChatTree v0.3.1 · 对话工作台</title>")
+        ) {
+          console.log("当前版本已在运行，正在重新打开页面。");
+          openPage();
+        } else throw Error();
+      })
+      .catch(() => {
+        console.error(
+          "请关闭旧版 ChatTree 的终端窗口后重试。如果其他程序占用了该端口，请先确认程序再处理。",
+        );
+        process.exitCode = 1;
+      });
   })
   .listen(port, "127.0.0.1", () => {
-    const url = "http://127.0.0.1:" + port + "/";
-    console.log("ChatTree v0.3.0 - " + url + " - Keep this window open.");
-    if (process.platform === "win32")
-      require("node:child_process").execFile(
-        "cmd.exe",
-        ["/d", "/c", "start", "", url],
-        (err) => {
-          if (err) console.log("Open " + url + " manually.");
-        },
-      );
+    console.log("ChatTree v0.3.1 已启动。");
+    openPage();
   });
