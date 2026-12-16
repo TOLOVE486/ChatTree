@@ -1,10 +1,32 @@
-# ChatTree 0.4.0
+# ChatTree
 
-在本地整理 ChatGPT 长对话。首次启动会读取旧版存档，没有存档时显示 Java Practice Exam 示例。
+**把长对话整理成一棵可以继续追问的树。** 从任意一条消息创建支线，单独讨论一个细节，随时回到主线继续原来的话题。
+
+ChatTree 在浏览器本地保存对话。无需 API Key 就能导入 ChatGPT 聊天记录、整理主题和搜索原文。也可以接入自己的模型，在选中的支线上继续对话。
+
+[下载 Windows 预构建版](https://github.com/TOLOVE486/ChatTree/archive/refs/heads/windows-v0.4.0.zip) · [从源码运行](#从源码运行) · [导入对话](#导入真实对话) · [连接模型](#连接与切换模型) · [版本记录](https://github.com/TOLOVE486/ChatTree/releases)
+
+## 使用示意图
+
+[![ChatTree v0.4.0 工作台。左侧的「分支追问」主题分出「上下文范围」和「切换模型」两条支线，右侧显示消息原文和输入框。](docs/images/chattree-v0.4.0.png)](docs/images/chattree-v0.4.0.png)
+
+图中是 ChatTree v0.4.0 的离线界面。示例对话为演示操作而编写，未调用外部模型。
+
+### 试一试图中的对话树
+
+1. 打开[示例文件](examples/getting-started.json)，点击 GitHub 的「Download raw file」下载 JSON。启动 ChatTree 后，点击「导入对话」，选择文件并点击「导入所选」。
+2. 在左侧点「分支追问」，右侧会定位到相关消息。再点「上下文范围」或「切换模型」，查看同一条消息引出的两段独立讨论。
+3. 想继续追问时，点击任意一条主线消息右上角的分支图标，填写标题后点击「创建支线」。点击「上一级」即可返回分叉点。
+
+离线录入只保存消息。要获得 AI 回复，先在「模型设置」中启用连接，再从输入框上方选择模型。
 
 ## Windows 快速启动
 
-[下载 ChatTree-windows-v0.4.0.zip](https://github.com/TOLOVE486/ChatTree/archive/refs/heads/windows-v0.4.0.zip)。已安装 Node.js 的用户可以将压缩包全部解压到新目录，双击 Start-ChatTree.cmd，保持终端开启。若未自动打开，请访问 http://127.0.0.1:5272/ 并检查左上角 v0.4.0 标识。
+1. 安装 [Node.js](https://nodejs.org/) 22.12 或更新的 LTS 版本。
+2. [下载 ChatTree-windows-v0.4.0.zip](https://github.com/TOLOVE486/ChatTree/archive/refs/heads/windows-v0.4.0.zip)，全部解压到新文件夹。预构建版无需运行 `npm ci`。
+3. 双击 `Start-ChatTree.cmd`，保持终端开启。若未自动打开，请访问 http://127.0.0.1:5272/ 并检查左上角的 v0.4.0 标识。
+
+首次启动会读取旧版存档。没有存档时会显示 Java Practice Exam 示例，导入上面的示例文件即可另建图中的对话树。
 
 若双击无反应，在解压后的文件夹地址栏输入 cmd 并回车，运行 `node serve.cjs` 查看启动结果。若旧版仍在运行，请先在旧窗口按 Ctrl+C。
 
@@ -48,17 +70,15 @@ main 分支的 Code → Download ZIP 和 Source code 只含源码，需按下文
 
 - 聊天框按 Enter 发送，Shift + Enter 换行。空支线可直接点「创建子支线」，填写当前支线的首条用户消息作为起点。最多三级。
 - 从已有消息创建主题时，列表只显示尚未划入主题的主线消息。结束位置不能跨过已用范围。删除主题后，未被其他主题引用的原文会重新可选。
-
 - 拖动两栏间的竖线调整宽度，双击恢复默认。键盘聚焦分隔线后可用左右键调整，回车重置。浏览器会记住比例。
-
 - 在画布底部或节点详情选择「新增主线节点」。填写标题和首条用户消息，或选择已有主线消息的首尾范围。可追加或插入任意主线主题之前。选中主题后输入消息会续写到该主题末尾。选中树根则在完整主线末尾追加。
 - 右键节点或点详情下方的「•••」管理节点。删除主题保留原文，删除支线会移除其中的消息。可选择同时删除子树，或把子支线保留在上一级的分叉位置。删除根节点需确认删除整棵树。删除无法撤销，建议先导出。
 - 搜索正文、标题、摘要或关键词可展开路径并定位。主线深度为 0，最多三级支线。主线节点、同级支线和消息均不设数量上限。
 - 点「工作区」管理多棵树、新建或重命名工作区。点头像设置昵称和主题。数据保存在当前浏览器、地址和端口对应的 IndexedDB，请用单个标签页编辑并定期备份。离线使用无需账号或 API Key，不会自动同步官方历史。
 
-## 本地运行（Windows / macOS / Linux）
+## 从源码运行
 
-安装 Node.js 22.12 或更新的 LTS 版本，在仓库根目录打开终端。
+在 Windows、macOS 或 Linux 上安装 Node.js 22.12 或更新的 LTS 版本，在仓库根目录打开终端。
 
 ```sh
 npm ci
@@ -86,7 +106,7 @@ npm run test:chat
 
 也可设置 CHROME_PATH 指向 Chromium 可执行文件。浏览器测试使用独立的临时配置，验证折叠搜索定位、消息与刷新恢复、创建支线、资料修改、真实下载与文件导入。`test:chat` 使用本机模拟服务验证五种接口格式、同服务多账号切换与分支上下文，不需要真实 API Key。
 
-## 项目结构与路线图
+## 项目结构
 
 - [产品需求](docs/PRD.md) 与 [架构说明](docs/ARCHITECTURE.md) 记录交互约束和数据格式。
 - [领域模型](web/src/core/model.ts)、[网页界面](web/src/ui/App.tsx)、[示例 JSON](examples/java-practice-exam.json) 和 [测试](tests/) 是主要开发入口。

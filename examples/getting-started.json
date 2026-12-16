@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "id": "getting-started",
+  "activeBranchId": "main",
+  "branches": [
+    {
+      "id": "main",
+      "parentBranchId": null,
+      "originMessageId": null,
+      "depth": 0,
+      "title": "整理一段长对话",
+      "summary": "按主题整理，沿支线追问。",
+      "keywords": [
+        "主线",
+        "支线"
+      ],
+      "createdAt": "2026-01-15T09:20:00.000Z",
+      "updatedAt": "2026-01-15T09:25:00.000Z",
+      "messages": [
+        {
+          "id": "main-1",
+          "branchId": "main",
+          "role": "user",
+          "content": "我想把以前的聊天记录带进来，应该准备什么文件？",
+          "createdAt": "2026-01-15T09:20:00.000Z"
+        },
+        {
+          "id": "main-2",
+          "branchId": "main",
+          "role": "assistant",
+          "content": "点击右上角的「导入对话」，选择 ChatGPT 导出的 ZIP 或 conversations.json。勾选想保留的对话，点击「导入所选」。如果记录里有图片，建议使用包含原图的 ZIP。",
+          "createdAt": "2026-01-15T09:21:00.000Z"
+        },
+        {
+          "id": "main-3",
+          "branchId": "main",
+          "role": "user",
+          "content": "有个细节我想单独追问，怎么才能不打断主线？",
+          "createdAt": "2026-01-15T09:22:00.000Z"
+        },
+        {
+          "id": "main-4",
+          "branchId": "main",
+          "role": "assistant",
+          "content": "找到想追问的那条消息，点击右上角的**分支图标**。\n\n1. 给支线取个名字，例如「上下文范围」。\n2. 点击「创建支线」，在新支线里继续提问。\n3. 点击「上一级」，回到刚才的分叉点。",
+          "createdAt": "2026-01-15T09:23:00.000Z"
+        },
+        {
+          "id": "main-5",
+          "branchId": "main",
+          "role": "user",
+          "content": "换一台电脑，还能接着整理这棵树吗？",
+          "createdAt": "2026-01-15T09:24:00.000Z"
+        },
+        {
+          "id": "main-6",
+          "branchId": "main",
+          "role": "assistant",
+          "content": "点击「导出 JSON」备份当前对话树。在另一台电脑打开 ChatTree，通过「导入对话」选择这份备份即可。备份可能包含原文和附件，请妥善保管。",
+          "createdAt": "2026-01-15T09:25:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "context",
+      "parentBranchId": "main",
+      "originMessageId": "main-4",
+      "originSegmentId": "followup",
+      "depth": 1,
+      "title": "上下文范围",
+      "summary": "模型能看到哪些消息？",
+      "keywords": [
+        "分叉点"
+      ],
+      "createdAt": "2026-01-15T09:26:00.000Z",
+      "updatedAt": "2026-01-15T09:27:00.000Z",
+      "messages": [
+        {
+          "id": "context-1",
+          "branchId": "context",
+          "role": "user",
+          "content": "在支线里提问，模型会看到主线的哪些内容？",
+          "createdAt": "2026-01-15T09:26:00.000Z"
+        },
+        {
+          "id": "context-2",
+          "branchId": "context",
+          "role": "assistant",
+          "content": "模型会收到主线截至分叉点的文字，以及当前支线里的对话。分叉后新增的主线消息和其他支线的消息不会一起发送。",
+          "createdAt": "2026-01-15T09:27:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "parentBranchId": "main",
+      "originMessageId": "main-4",
+      "originSegmentId": "followup",
+      "depth": 1,
+      "title": "切换模型",
+      "summary": "选择下一次回答的模型",
+      "keywords": [
+        "连接"
+      ],
+      "createdAt": "2026-01-15T09:28:00.000Z",
+      "updatedAt": "2026-01-15T09:29:00.000Z",
+      "messages": [
+        {
+          "id": "models-1",
+          "branchId": "models",
+          "role": "user",
+          "content": "如何用另一个模型继续这段对话？",
+          "createdAt": "2026-01-15T09:28:00.000Z"
+        },
+        {
+          "id": "models-2",
+          "branchId": "models",
+          "role": "assistant",
+          "content": "在「模型设置」里保存并启用连接，然后在输入框上方选择模型。发送前请确认服务商，因为上下文可能包含之前的回答。",
+          "createdAt": "2026-01-15T09:29:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "nested",
+      "parentBranchId": "context",
+      "originMessageId": "context-2",
+      "depth": 2,
+      "title": "继续向下追问",
+      "summary": "子支线如何继承上文？",
+      "keywords": [
+        "子支线"
+      ],
+      "createdAt": "2026-01-15T09:30:00.000Z",
+      "updatedAt": "2026-01-15T09:31:00.000Z",
+      "messages": [
+        {
+          "id": "nested-1",
+          "branchId": "nested",
+          "role": "user",
+          "content": "再往下创建一条子支线，上文会怎样传递？",
+          "createdAt": "2026-01-15T09:30:00.000Z"
+        },
+        {
+          "id": "nested-2",
+          "branchId": "nested",
+          "role": "assistant",
+          "content": "每一层都只保留到本层的分叉点，再接上当前支线的消息。主线深度是 0，最多可以创建三级支线。",
+          "createdAt": "2026-01-15T09:31:00.000Z"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "id": "import",
+      "branchId": "main",
+      "firstMessageId": "main-1",
+      "lastMessageId": "main-2",
+      "title": "导入记录",
+      "summary": "从已有聊天开始",
+      "keywords": []
+    },
+    {
+      "id": "followup",
+      "branchId": "main",
+      "firstMessageId": "main-3",
+      "lastMessageId": "main-4",
+      "title": "分支追问",
+      "summary": "单独讨论一个细节",
+      "keywords": [
+        "追问"
+      ]
+    },
+    {
+      "id": "backup",
+      "branchId": "main",
+      "firstMessageId": "main-5",
+      "lastMessageId": "main-6",
+      "title": "备份与迁移",
+      "summary": "保存整棵对话树",
+      "keywords": []
+    }
+  ]
+}
