@@ -15,3 +15,7 @@ Library 在 IndexedDB 的 chattree.library.v2 键保存工作区列表、各树�
 nodes.ts 处理主题和删除。删除支线后若保留后代，直接子支线继承原分叉点，整组后代深度减一。删除主题仅移除标记和指定的子树。结果重新通过快照校验。import.ts 从选中路径末端追溯父链，逆序还原可见消息，按需读取 ZIP 附件。
 
 存储每次写入整个工作区集合。大归档受内存和配额限制，不支持多标签页并发编辑。自动化测试使用模拟归档，未验证所有官方导出版本。
+
+## v0.3 自定义模型
+
+chat.cjs 由 serve.cjs 和 Vite 共用，只在本机接受同源 JSON POST。配置保存在 Library 组件的独立内存状态中，每次请求通过本机转发 Bearer 鉴权，禁止重定向。请求体上限 16 MiB，超时 180 秒。core/chat.ts 按消息 ID 截断祖先链，解析 Chat Completions 的流式 SSE 或普通 JSON。useChat 暂存流式内容，成功后才写入源分支。tests/chat.mjs 使用本机模拟服务。

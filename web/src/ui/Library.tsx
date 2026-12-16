@@ -1,3 +1,5 @@
+import { ModelSettings } from "./ModelSettings";
+import type { Config } from "../core/chat";
 import { useEffect, useState } from "react";
 import { get, set } from "idb-keyval";
 import { main, type Conversation } from "../core/model";
@@ -17,6 +19,7 @@ function fresh(name: string, tree: Conversation) {
   return { name, trees: [tree], index: 0 };
 }
 export default function App() {
+  const [config, configure] = useState<Config | null>(null);
   const [lib, update] = useState<Library>(),
     [issue, warn] = useState(""),
     [panel, show] = useState(""),
@@ -85,17 +88,27 @@ export default function App() {
         </div>
       )}
       <Editor
+        config={config}
         key={active + "-" + revision}
         tree={tree}
         setTree={(value) =>
-          patch({
-            trees: space.trees.map((t, i) =>
-              i === space.index
-                ? typeof value === "function"
-                  ? value(t)
-                  : value
-                : t,
-            ),
+          update((old) => {
+            if (
+              !old ||
+              old.active !== active ||
+              old.spaces[active].trees[space.index] !== tree
+            )
+              return old;
+            const item = old.spaces[active];
+            const trees = item.trees.slice();
+            trees[item.index] =
+              typeof value === "function" ? value(tree) : value;
+            return {
+              ...old,
+              spaces: old.spaces.map((s, i) =>
+                i === active ? { ...s, trees } : s,
+              ),
+            };
           })
         }
         workspace={space.name}
@@ -105,7 +118,15 @@ export default function App() {
       />
       {panel && (
         <Modal title={panel} close={close}>
-          {panel === "导入对话" ? (
+          {panel === "模型设置" ? (
+            <ModelSettings
+              config={config}
+              save={(v) => {
+                configure(v);
+                close();
+              }}
+            />
+          ) : panel === "导入对话" ? (
             <Importer
               done={(items) =>
                 open([...space.trees, ...items], space.trees.length)
@@ -113,6 +134,8 @@ export default function App() {
             />
           ) : panel === "个人设置" ? (
             <>
+              <button onClick={() => show("模型设置")}>模型设置</button>
+              <p>{config ? config.model : "当前为离线模式"}</p>
               <label>
                 昵称
                 <input

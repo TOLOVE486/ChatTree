@@ -266,3 +266,24 @@ test("粘贴与 ChatGPT 多路径、缺失附件、循环校验", async () => {
   main(tree).messages[0].files![0].data = "https://example.com/x";
   assert.throws(() => parseConversation(serialize(tree)));
 });
+
+import { contextFor } from "../web/src/core/chat";
+test("三级支线只继承各祖先截至分叉点的文本", () => {
+  const tree = fixture();
+  const expected = [];
+  let node = branch(tree, "this");
+  let end = node.messages.at(-1)!.id;
+  const last = end;
+  while (true) {
+    expected.unshift(
+      ...node.messages
+        .slice(0, node.messages.findIndex((m) => m.id === end) + 1)
+        .map(({ role, content }) => ({ role, content })),
+    );
+    if (!node.parentBranchId) break;
+    end = node.originMessageId!;
+    node = branch(tree, node.parentBranchId);
+  }
+  assert.deepEqual(contextFor(tree, "this", last), expected);
+  assert.throws(() => contextFor(tree, "this", "exam-m1"));
+});

@@ -1,12 +1,20 @@
-# ChatTree 0.2.2
+# ChatTree 0.3.0
 
 在本地整理 ChatGPT 长对话。首次启动会读取旧版存档，没有存档时显示 Java Practice Exam 示例。
 
 ## Windows 快速启动
 
-[下载 ChatTree-windows-v0.2.2.zip](https://github.com/TOLOVE486/ChatTree/archive/refs/heads/windows-v0.2.2.zip)。已安装 Node.js 的用户可以将压缩包全部解压到新目录，双击 Start-ChatTree.cmd，保持终端开启。若未自动打开，请访问 http://127.0.0.1:5272/ 并检查左上角 v0.2.2 标识。
+[下载 ChatTree-windows-v0.3.0.zip](https://github.com/TOLOVE486/ChatTree/archive/refs/heads/windows-v0.3.0.zip)。已安装 Node.js 的用户可以将压缩包全部解压到新目录，双击 Start-ChatTree.cmd，保持终端开启。若未自动打开，请访问 http://127.0.0.1:5272/ 并检查左上角 v0.3.0 标识。
 
 main 分支的 Code → Download ZIP 和 Source code 只含源码，需按下文安装依赖并构建后才能使用启动脚本。不同地址或端口的浏览器存储彼此独立，迁移旧记录请先在旧页面导出 JSON。
+
+## 连接自定义模型
+
+默认离线。点输入框上方「离线 · 模型设置」或头像 → 模型设置，填写服务商的 OpenAI 兼容基础地址（如 https://api.openai.com/v1）或完整的 /chat/completions 地址、模型 ID 和 API Key。只使用可信地址，远程必须使用 HTTPS，本机可用 HTTP。修改地址会清空密钥。
+
+「测试连接」会请求一次简短回答，可能计费。点「保存并启用」后本页所有工作区使用该模型。配置只在页面内存中保留，刷新、关闭或「停用并清除」后失效。只通过本机启动器或本机 Vite 服务使用，纯静态托管不提供模型接口。
+
+发送时会把当前分支截至问题的文本和各祖先截至分叉点的文本传给所选服务商，不上传附件、旁支或分叉后的父级消息。长对话可能超过模型上下文上限。切换节点或停止会取消未完成的回答，问题保留，可按「请求回答」重试。最近一轮没有附件且回答未作为分叉点时，可确认重新生成。成功后替换该回答。
 
 ## 导入真实对话
 
@@ -26,7 +34,7 @@ main 分支的 Code → Download ZIP 和 Source code 只含源码，需按下文
 - 在画布底部或节点详情选择「新增主线节点」。填写标题和首条用户消息，或选择已有主线消息的首尾范围。可追加或插入任意主线主题之前。选中主题后输入消息会续写到该主题末尾。选中树根则在完整主线末尾追加。
 - 右键节点或点详情下方的「•••」管理节点。删除主题保留原文，删除支线会移除其中的消息。可选择同时删除子树，或把子支线保留在上一级的分叉位置。删除根节点需确认删除整棵树。删除无法撤销，建议先导出。
 - 搜索正文、标题、摘要或关键词可展开路径并定位。主线深度为 0，最多三级支线。主线节点、同级支线和消息均不设数量上限。
-- 点「工作区」管理多棵树、新建或重命名工作区。点头像设置昵称和主题。数据保存在当前浏览器、地址和端口对应的 IndexedDB，请用单个标签页编辑并定期备份。无需账号或 API Key，不会自动同步官方历史。
+- 点「工作区」管理多棵树、新建或重命名工作区。点头像设置昵称和主题。数据保存在当前浏览器、地址和端口对应的 IndexedDB，请用单个标签页编辑并定期备份。离线使用无需账号或 API Key，不会自动同步官方历史。
 
 ## 本地运行（Windows / macOS / Linux）
 
@@ -53,6 +61,7 @@ npm run preview
 
 ```sh
 npm run test:browser
+npm run test:chat
 ```
 
 也可设置 CHROME_PATH 指向 Chromium 可执行文件。浏览器测试使用独立的临时配置，验证折叠搜索定位、消息与刷新恢复、创建支线、资料修改、真实下载与文件导入。
@@ -63,7 +72,7 @@ npm run test:browser
 - [领域模型](web/src/core/model.ts)、[网页界面](web/src/ui/App.tsx)、[示例 JSON](examples/java-practice-exam.json) 和 [测试](tests/) 是主要开发入口。
 - [ChatTree Skill](skills/chattree/SKILL.md) 定义七种用户指令；[v1 执行器](web/src/core/protocol.ts) 供未来宿主适配。
 
-当前没有 ChatGPT 官方同步、在线模型、云数据库或协作服务。
+当前没有 ChatGPT 官方同步、云数据库或协作服务。
 
 ## 许可证
 

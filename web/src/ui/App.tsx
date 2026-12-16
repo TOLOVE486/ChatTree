@@ -1,3 +1,5 @@
+import { useChat } from "./useChat";
+import type { Config } from "../core/chat";
 import { SplitView } from "./SplitView";
 import { useMemo, useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -70,6 +72,7 @@ export function Modal({
   );
 }
 export function Editor({
+  config,
   tree,
   setTree,
   workspace,
@@ -77,6 +80,7 @@ export function Editor({
   show,
   removeTree,
 }: {
+  config: Config | null;
   tree: Conversation;
   setTree: React.Dispatch<React.SetStateAction<Conversation>>;
   workspace: string;
@@ -108,6 +112,31 @@ export function Editor({
   const current = branch(tree, tree.activeBranchId),
     root = main(tree);
   const activeSegment = tree.segments.find((s) => s.id === focus);
+  const { ask, stop, stream, error } = useChat(
+    tree,
+    focus,
+    config,
+    (next, id) => {
+      setTree(next);
+      setTarget(id);
+      setLocate((n) => n + 1);
+    },
+  );
+  const busy = stream !== null;
+  const lastIndex = activeSegment
+    ? current.messages.findIndex((m) => m.id === activeSegment.lastMessageId)
+    : current.messages.length - 1;
+  const last = current.messages[lastIndex];
+  const previous = current.messages[lastIndex - 1];
+  const canReplace =
+    last?.role === "assistant" &&
+    !last.files?.length &&
+    previous?.role === "user" &&
+    !tree.branches.some((b) => b.originMessageId === last.id) &&
+    (!activeSegment || last.id !== activeSegment.firstMessageId);
+  useEffect(() => {
+    if (stream !== null) end.current?.scrollIntoView({ block: "nearest" });
+  }, [stream]);
   const detail = activeSegment ?? current;
   const [first, setFirst] = useState("");
   const options = useMemo(
@@ -186,7 +215,7 @@ export function Editor({
           <span className="logo">
             <GitFork size={24} />
           </span>
-          ChatTree <small className="version">v0.2.2</small>
+          ChatTree <small className="version">v0.3.0</small>
         </div>
         <div className="separator" />
         <button className="workspace-label" onClick={() => show("工作区")}>
@@ -374,18 +403,53 @@ export function Editor({
                       </div>
                     </article>
                   ))}
+                  {busy && (
+                    <div className="answer">
+                      {stream || "正在等待模型回答…"}
+                    </div>
+                  )}
                   <div ref={end} />
                 </div>
                 <div className="composer">
+                  <div className="model-row">
+                    <button
+                      disabled={busy}
+                      title={config?.address}
+                      onClick={() => show("模型设置")}
+                    >
+                      {config ? "AI · " + config.model : "离线 · 模型设置"}
+                    </button>
+                    {busy ? (
+                      <button onClick={stop}>停止生成</button>
+                    ) : config && last?.role === "user" ? (
+                      <button onClick={() => ask(tree, last.id)}>
+                        请求回答
+                      </button>
+                    ) : config && canReplace ? (
+                      <button
+                        onClick={() => {
+                          if (
+                            confirm(
+                              "新回答成功后将替换当前最后一条回答，继续？",
+                            )
+                          )
+                            void ask(tree, previous.id, last.id);
+                        }}
+                      >
+                        重新生成
+                      </button>
+                    ) : null}
+                  </div>
+                  {error && <p role="alert">{error}</p>}
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
-                      if (!draft.trim()) return;
+                      if (busy || !draft.trim()) return;
                       const next = append(
                         tree,
                         current.id,
                         draft,
-                        role,
+                        config ? "user" : role,
                         activeSegment?.id,
                       );
                       setTree(next);
@@ -394,6 +458,12 @@ export function Editor({
                         (s) => s.id === focus,
                       )?.lastMessageId;
                       setTarget(latest ?? "");
+                      if (config)
+                        void ask(
+                          next,
+                          latest ??
+                            branch(next, current.id).messages.at(-1)!.id,
+                        );
                       if (!latest)
                         requestAnimationFrame(() =>
                           end.current?.scrollIntoView({ block: "nearest" }),
@@ -401,7 +471,7 @@ export function Editor({
                     }}
                   >
                     <textarea
-                      aria-label="模拟消息"
+                      aria-label={config ? "发送给模型" : "模拟消息"}
                       placeholder="Enter 发送，Shift + Enter 换行"
                       onKeyDown={(e) => {
                         if (
@@ -419,17 +489,21 @@ export function Editor({
                       onChange={(e) => setDraft(e.target.value)}
                     />
                     <div>
-                      <select
-                        aria-label="消息角色"
-                        value={role}
-                        onChange={(e) => setRole(e.target.value as Role)}
-                      >
-                        <option value="user">用户消息</option>
-                        <option value="assistant">模拟助手消息</option>
-                      </select>
+                      {config ? (
+                        <small>发送文本至 {new URL(config.address).host}</small>
+                      ) : (
+                        <select
+                          aria-label="消息角色"
+                          value={role}
+                          onChange={(e) => setRole(e.target.value as Role)}
+                        >
+                          <option value="user">用户消息</option>
+                          <option value="assistant">模拟助手消息</option>
+                        </select>
+                      )}
                       <button
                         className="send"
-                        disabled={!draft.trim()}
+                        disabled={busy || !draft.trim()}
                         aria-label="添加消息"
                       >
                         <Send size={15} />
@@ -498,7 +572,7 @@ export function Editor({
             IndexedDB 本地存储
           </span>
           <span>
-            ChatTree <i /> v0.2.2
+            ChatTree <i /> v0.3.0
           </span>
         </footer>
       </main>
