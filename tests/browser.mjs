@@ -1,3 +1,4 @@
+import JSZip from "jszip";
 // Run against the local Vite server. All edits stay in an ephemeral browser context.
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
@@ -19,9 +20,25 @@ try {
   const button = (name) => page.getByRole("button", { name, exact: true });
   const search = page.getByRole("textbox", { name: "搜索对话" });
   const state = () =>
-    page.evaluate(() =>
-      JSON.parse(localStorage.getItem("chattree.conversation.v1")),
-    );
+    page.evaluate(async () => {
+      const get = (key) =>
+        new Promise((resolve) => {
+          const db = indexedDB.open("keyval-store");
+          db.onsuccess = () => {
+            const r = db.result
+              .transaction("keyval")
+              .objectStore("keyval")
+              .get(key);
+            r.onsuccess = () => {
+              db.result.close();
+              resolve(r.result);
+            };
+          };
+        });
+      const lib = await get("chattree.library.v2");
+      const space = lib.spaces[lib.active];
+      return space.trees[space.index];
+    });
   await page.locator('[data-id="q2"] .card-body').click();
   await page.locator("#message-exam-m3.highlight").waitFor();
   await page.locator('[data-id="super"] .card-body').click();
@@ -56,7 +73,10 @@ try {
   await page.getByLabel("摘要", { exact: true }).fill("手动编辑的摘要");
   await page.getByLabel("关键词（逗号分隔）").fill("关键词测试");
   await button("保存修改").click();
-  await page.getByText("手动编辑的摘要", { exact: true }).waitFor();
+  await page
+    .locator(".detail-head")
+    .getByText("手动编辑的摘要", { exact: true })
+    .waitFor();
   const downloadPromise = page.waitForEvent("download");
   await button("导出 JSON").click();
   const download = await downloadPromise;
@@ -64,6 +84,7 @@ try {
     JSON.parse(await readFile(await download.path(), "utf8")),
     await state(),
   );
+  await button("导入对话").click();
   await page.locator("input[type=file]").setInputFiles({
     name: "bad.json",
     mimeType: "application/json",
@@ -71,16 +92,87 @@ try {
   });
   await page.getByRole("alert").waitFor();
   assert.equal((await state()).activeBranchId, created.activeBranchId);
-  page.once("dialog", (dialog) => dialog.accept());
+
   await page
     .locator("input[type=file]")
     .setInputFiles("examples/java-practice-exam.json");
-  await page.waitForFunction(
-    () =>
-      JSON.parse(localStorage.getItem("chattree.conversation.v1"))
-        .activeBranchId === "exam",
-  );
+  await button("导入所选").click();
+  await page.locator("dialog").waitFor({ state: "hidden" });
+  await page.locator('[data-id="q2"]').waitFor();
   assert.equal((await state()).branches.length, 5);
+  await page.locator(".add-main").click();
+  await page.locator("[name=title]").fill("Q4 异常处理");
+  await page.locator("[name=body]").fill("异常有哪些？");
+  await button("创建节点").click();
+  await page.locator(".highlight").getByText("异常有哪些？").waitFor();
+  await button("编辑节点资料").click();
+  await page.locator("[name=summary]").fill("主题摘要");
+  await button("保存修改").click();
+  await page.locator(".detail-head").getByText("主题摘要").waitFor();
+  await page.locator(".chosen .card-body").click({ button: "right" });
+  await button("删除节点").click();
+  await button("删除并保留子支线").click();
+  assert.equal((await state()).segments.length, 3);
+  await button("工作区").click();
+  page.once("dialog", (d) => d.accept("学习"));
+  await button("新建工作区").click();
+  await button("关闭").click();
+  await button("个人设置").click();
+  await page.getByLabel("昵称").fill("林");
+  await button("关闭").click();
+  const zip = new JSZip();
+  const png =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  zip.file("file-123-graph.png", png, { base64: true });
+  zip.file(
+    "conversations.json",
+    JSON.stringify([
+      {
+        title: "真实格式测试",
+        current_node: "b",
+        mapping: {
+          a: {
+            message: {
+              author: { role: "user" },
+              content: {
+                parts: [
+                  "**原始问题**",
+                  { asset_pointer: "file-service://file-123" },
+                ],
+              },
+            },
+          },
+          b: {
+            parent: "a",
+            message: {
+              author: { role: "assistant" },
+              content: {
+                parts: ["完整回答 $x^2$\n\n```js\nconst answer = 42\n```"],
+              },
+            },
+          },
+        },
+      },
+    ]),
+  );
+  await button("导入对话").click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "test.zip",
+    mimeType: "application/zip",
+    buffer: await zip.generateAsync({ type: "nodebuffer" }),
+  });
+  await button("导入所选").click();
+  await page.locator(".rich strong").waitFor();
+  await page.reload();
+  await page.locator(".rich .katex").first().waitFor();
+  await page.locator(".hljs-keyword").waitFor();
+  await page.locator(".rich img").click();
+  assert.equal(
+    await page.locator(".photo img").evaluate((img) => img.naturalWidth),
+    1,
+  );
+  await button("关闭原图").click();
+  assert.equal((await state()).branches[0].messages.length, 2);
   assert.deepEqual(errors, []);
   console.log(
     "Browser flow passed: collapse, search reveal, depth guard, messages, reload, navigation, branch origin, edit, export and import.",

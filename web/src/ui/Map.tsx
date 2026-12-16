@@ -76,6 +76,8 @@ function TreeCard({ data: d }: NodeProps<FlowCard>) {
 }
 const nodeTypes = { card: TreeCard };
 interface Props {
+  add: () => void;
+  menu: (c: Card) => void;
   tree: Conversation;
   focus: string;
   locate: number;
@@ -83,7 +85,16 @@ interface Props {
   toggle: (id: string) => void;
   choose: (c: Card) => void;
 }
-function Canvas({ tree, focus, locate, folded, toggle, choose }: Props) {
+function Canvas({
+  tree,
+  focus,
+  locate,
+  folded,
+  toggle,
+  choose,
+  add,
+  menu,
+}: Props) {
   const { fitView, zoomIn, zoomOut, setCenter, getZoom } = useReactFlow();
   const cards = useMemo(() => layout(tree, folded), [tree, folded]);
   const nodes: FlowCard[] = cards.map((c) => ({
@@ -142,6 +153,11 @@ function Canvas({ tree, focus, locate, folded, toggle, choose }: Props) {
   return (
     <div className="canvas">
       <ReactFlow
+        onNodeContextMenu={(e, n) => {
+          e.preventDefault();
+          const c = cards.find((c) => c.id === n.id);
+          if (c) menu(c);
+        }}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
@@ -149,13 +165,16 @@ function Canvas({ tree, focus, locate, folded, toggle, choose }: Props) {
         nodesConnectable={false}
         elementsSelectable={false}
         deleteKeyCode={null}
-        minZoom={0.12}
+        minZoom={0.005}
         maxZoom={2}
         fitView
         fitViewOptions={{ padding: 0.13, maxZoom: 1.15 }}
       >
         <Background gap={18} size={1.2} color="#ced6cf" />
       </ReactFlow>
+      <button className="add-main" onClick={add}>
+        ＋ 新增主线节点
+      </button>
       <div className="map-tools">
         <button aria-label="放大" onClick={() => zoomIn()}>
           <Plus />

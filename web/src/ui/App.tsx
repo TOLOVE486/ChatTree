@@ -21,9 +21,10 @@ import {
   Check,
   BookOpen,
 } from "lucide-react";
-import example from "../../../examples/java-practice-exam.json";
+import Body from "./Body";
+import { append, topic, removeNode } from "../core/nodes";
+import type { Conversation } from "../core/model";
 import {
-  addMessage,
   branch,
   createBranch,
   edit,
@@ -31,24 +32,12 @@ import {
   select,
   type Role,
 } from "../core/model";
-import { parseConversation, serialize, load, save } from "../core/storage";
+import { serialize } from "../core/storage";
 import { segmentFor, type Card } from "../core/layout";
 import { SearchBox } from "./SearchBox";
 import { TreeMap } from "./Map";
 
-function initial() {
-  const sample = parseConversation(JSON.stringify(example));
-  try {
-    return { tree: load(localStorage) ?? sample, problem: "" };
-  } catch {
-    return {
-      tree: sample,
-      problem:
-        "无法读取本地数据。当前显示示例，原存档保留。请导入有效文件以恢复保存。",
-    };
-  }
-}
-function Modal({
+export function Modal({
   title,
   close,
   children,
@@ -73,39 +62,51 @@ function Modal({
     </dialog>
   );
 }
-export default function App() {
-  const [boot] = useState(initial),
-    [tree, setTree] = useState(boot.tree);
-  const [issue, setIssue] = useState(boot.problem),
-    [blocked, setBlocked] = useState(!!boot.problem);
+export function Editor({
+  tree,
+  setTree,
+  workspace,
+  name,
+  show,
+  removeTree,
+}: {
+  tree: Conversation;
+  setTree: React.Dispatch<React.SetStateAction<Conversation>>;
+  workspace: string;
+  name: string;
+  show: (v: string) => void;
+  removeTree: () => void;
+}) {
+  const [range, setRange] = useState(false),
+    [before, insert] = useState(""),
+    [menu, context] = useState(false);
+  function addTopic(at = "") {
+    insert(at);
+    setRange(false);
+    setModal("topic");
+  }
   const [folded, setFolded] = useState(new Set<string>()),
     [focus, setFocus] = useState(tree.activeBranchId),
     [locate, setLocate] = useState(0);
   const [target, setTarget] = useState(""),
     [tab, setTab] = useState<"chat" | "info">("chat"),
-    [modal, setModal] = useState<"create" | "edit" | null>(null);
+    [modal, setModal] = useState<"create" | "edit" | "topic" | "delete" | null>(
+      null,
+    );
   const [origin, setOrigin] = useState(""),
     [draft, setDraft] = useState(""),
     [role, setRole] = useState<Role>("user");
-  const importer = useRef<HTMLInputElement>(null),
-    end = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
   const current = branch(tree, tree.activeBranchId),
     root = main(tree);
   const activeSegment = tree.segments.find((s) => s.id === focus);
+  const detail = activeSegment ?? current;
   const lineage: (typeof current)[] = [];
   let ancestor = current;
   while (ancestor.parentBranchId) {
     ancestor = branch(tree, ancestor.parentBranchId);
     lineage.unshift(ancestor);
   }
-  useEffect(() => {
-    if (blocked) return;
-    try {
-      save(localStorage, tree);
-    } catch {
-      setIssue("本地保存失败。请导出 JSON 备份当前数据。");
-    }
-  }, [tree, blocked]);
   useEffect(() => {
     if (target)
       document
@@ -128,6 +129,11 @@ export default function App() {
       let b = branch(tree, id);
       if (newFocus !== id) next.delete(id);
       while (b.parentBranchId) {
+        next.delete(
+          b.originSegmentId ??
+            segmentFor(tree, b.parentBranchId, b.originMessageId!)?.id ??
+            "",
+        );
         next.delete(b.parentBranchId);
         b = branch(tree, b.parentBranchId);
       }
@@ -153,29 +159,6 @@ export default function App() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  async function importFile(file: File) {
-    try {
-      const imported = parseConversation(await file.text());
-      if (
-        !window.confirm("用此文件替换当前对话树？需要保留现有内容时请先导出。")
-      )
-        return;
-      setTree(imported);
-      setFocus(imported.activeBranchId);
-      setFolded(new Set());
-      setLocate(0);
-      setTarget("");
-      setDraft("");
-      setModal(null);
-      setTab("chat");
-      setBlocked(false);
-      setIssue("");
-    } catch (e) {
-      setIssue(
-        "导入失败：" + (e instanceof Error ? e.message : "无法读取文件"),
-      );
-    }
-  }
   const count = tree.branches.reduce((n, b) => n + b.messages.length, 0);
   return (
     <>
@@ -184,23 +167,30 @@ export default function App() {
           <span className="logo">
             <GitFork size={24} />
           </span>
-          ChatTree
+          ChatTree <small className="version">v0.2.0</small>
         </div>
         <div className="separator" />
-        <span className="workspace-label">个人工作区</span>
+        <button className="workspace-label" onClick={() => show("工作区")}>
+          {workspace} ▾
+        </button>
         <div className="spacer" />
         <SearchBox
           tree={tree}
           go={(h) => go(h.branchId, h.segmentId, h.messageId, true)}
         />
-        <div className="avatar" title="本地工作区">
-          <UserRound size={18} />
-        </div>
+        <button
+          className="avatar"
+          aria-label="个人设置"
+          onClick={() => show("个人设置")}
+        >
+          {name.slice(0, 1) || <UserRound size={18} />}
+        </button>
       </header>
       <main>
         <div className="crumb">
-          <Network size={14} /> 工作区 <ChevronRight size={13} />{" "}
-          <b>对话图谱</b>
+          <Network size={14} />{" "}
+          <button onClick={() => show("工作区")}>工作区</button>{" "}
+          <ChevronRight size={13} /> <b>对话图谱</b>
         </div>
         <div className="hero">
           <div>
@@ -227,37 +217,23 @@ export default function App() {
             </div>
           </div>
           <div className="actions">
-            <button onClick={() => importer.current?.click()}>
+            <button onClick={() => show("导入对话")}>
               <ArrowUpFromLine />
-              导入 JSON
+              导入对话
             </button>
             <button className="primary" onClick={download}>
               <ArrowDownToLine />
               导出 JSON
             </button>
-            <input
-              hidden
-              type="file"
-              accept=".json,application/json"
-              ref={importer}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void importFile(f);
-                e.target.value = "";
-              }}
-            />
           </div>
         </div>
-        {issue && (
-          <div role="alert" className="notice">
-            {issue}
-            <button onClick={() => setIssue("")} aria-label="关闭提示">
-              <X size={15} />
-            </button>
-          </div>
-        )}
         <div className="workspace">
           <TreeMap
+            add={() => addTopic()}
+            menu={(c) => {
+              choose(c);
+              context(true);
+            }}
             tree={tree}
             focus={focus}
             locate={locate}
@@ -292,10 +268,10 @@ export default function App() {
                 {current.depth ? "第 " + current.depth + " 级支线" : "主线"}
                 <span> / DEPTH {current.depth}</span>
               </div>
-              <h2>{current.title}</h2>
-              <p>{current.summary || "尚未填写摘要"}</p>
+              <h2>{detail.title}</h2>
+              <p>{detail.summary || "尚未填写摘要"}</p>
               <div className="tags">
-                {current.keywords.map((k, i) => (
+                {detail.keywords.map((k, i) => (
                   <span key={i}># {k}</span>
                 ))}
               </div>
@@ -305,7 +281,7 @@ export default function App() {
                     onClick={() =>
                       go(
                         current.parentBranchId!,
-                        undefined,
+                        current.originSegmentId,
                         current.originMessageId!,
                         true,
                       )
@@ -375,7 +351,7 @@ export default function App() {
                             <GitBranch size={14} />
                           </button>
                         </div>
-                        <p>{m.content}</p>
+                        <Body message={m} />
                       </div>
                     </article>
                   ))}
@@ -386,11 +362,23 @@ export default function App() {
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (!draft.trim()) return;
-                      setTree(addMessage(tree, current.id, draft, role));
-                      setDraft("");
-                      requestAnimationFrame(() =>
-                        end.current?.scrollIntoView({ block: "nearest" }),
+                      const next = append(
+                        tree,
+                        current.id,
+                        draft,
+                        role,
+                        activeSegment?.id,
                       );
+                      setTree(next);
+                      setDraft("");
+                      const latest = next.segments.find(
+                        (s) => s.id === focus,
+                      )?.lastMessageId;
+                      setTarget(latest ?? "");
+                      if (!latest)
+                        requestAnimationFrame(() =>
+                          end.current?.scrollIntoView({ block: "nearest" }),
+                        );
                     }}
                   >
                     <textarea
@@ -437,7 +425,7 @@ export default function App() {
                       onClick={() =>
                         go(
                           current.parentBranchId!,
-                          undefined,
+                          current.originSegmentId,
                           current.originMessageId!,
                           true,
                         )
@@ -458,6 +446,10 @@ export default function App() {
               </div>
             )}
             <div className="create-row">
+              <button onClick={() => addTopic()}>＋ 新增主线节点</button>
+              <button aria-label="节点菜单" onClick={() => context(true)}>
+                •••
+              </button>
               <button
                 disabled={current.depth === 3 || !current.messages.length}
                 onClick={() => openCreate()}
@@ -476,107 +468,310 @@ export default function App() {
         <footer>
           <span>
             <HardDrive size={13} />
-            {blocked ? "本地存档受保护" : "浏览器本地存储"}
+            IndexedDB 本地存储
           </span>
           <span>
-            ChatTree <i /> v0.1.0
+            ChatTree <i /> v0.2.0
           </span>
         </footer>
       </main>
-      {modal && (
-        <Modal
-          title={modal === "edit" ? "编辑节点资料" : "创建子支线"}
-          close={() => setModal(null)}
-        >
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget),
-                title = String(f.get("title")).trim();
-              if (!title) return;
-              if (modal === "create") {
-                const next = createBranch(
-                  tree,
-                  current.id,
-                  String(f.get("origin")),
-                  title,
-                );
-                setTree(next);
-                setFocus(next.activeBranchId);
-                setFolded((n) => {
-                  const a = new Set(n);
-                  for (const b of [...lineage, current]) a.delete(b.id);
-                  return a;
-                });
-                setLocate((i) => i + 1);
-                setTarget("");
-                setDraft("");
-                setRole("user");
-                setTab("chat");
-              } else
-                setTree(
-                  edit(tree, current.id, {
-                    title,
-                    summary: String(f.get("summary")),
-                    keywords: String(f.get("tags"))
-                      .split(/[,，]/)
-                      .map((k) => k.trim())
-                      .filter(Boolean),
-                  }),
-                );
-              setModal(null);
-            }}
-          >
-            <label>
-              标题
-              <input
-                autoFocus
-                required
-                pattern=".*\S.*"
-                name="title"
-                defaultValue={modal === "edit" ? current.title : ""}
-              />
-            </label>
-            {modal === "create" ? (
-              <label>
-                从哪条消息创建
-                <select
-                  name="origin"
-                  defaultValue={origin || current.messages.at(-1)?.id}
-                >
-                  {current.messages.map((m, i) => (
-                    <option key={m.id} value={m.id}>
-                      {i + 1}. {m.content.slice(0, 65)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <>
-                <label>
-                  摘要
-                  <textarea name="summary" defaultValue={current.summary} />
-                </label>
-                <label>
-                  关键词（逗号分隔）
-                  <input
-                    name="tags"
-                    defaultValue={current.keywords.join("，")}
-                  />
-                </label>
-              </>
+      {menu && (
+        <Modal title={detail.title} close={() => context(false)}>
+          <div className="node-menu" onClick={() => context(false)}>
+            <button onClick={() => setModal("edit")}>编辑节点与摘要</button>
+            {!current.depth && (
+              <button onClick={() => addTopic(activeSegment?.id)}>
+                插入主线节点{activeSegment ? "到此节点之前" : ""}
+              </button>
             )}
-            <div className="actions">
-              <button type="button" onClick={() => setModal(null)}>
-                取消
+            {!!current.depth && (
+              <button
+                onClick={() => {
+                  go(
+                    current.parentBranchId!,
+                    current.originSegmentId,
+                    current.originMessageId!,
+                  );
+                  openCreate(current.originMessageId!);
+                }}
+              >
+                创建并列支线
               </button>
-              <button className="primary">
-                <Check size={15} />
-                {modal === "edit" ? "保存修改" : "创建支线"}
-              </button>
-            </div>
-          </form>
+            )}
+            <button
+              disabled={!current.messages.length || current.depth === 3}
+              onClick={() => openCreate()}
+            >
+              创建子支线
+            </button>
+            <button
+              onClick={() =>
+                go(
+                  current.id,
+                  activeSegment?.id,
+                  activeSegment?.firstMessageId,
+                  true,
+                )
+              }
+            >
+              查看完整对话
+            </button>
+            <button
+              onClick={() => {
+                const next = new Set(folded);
+                if (next.has(focus)) next.delete(focus);
+                else next.add(focus);
+                setFolded(next);
+              }}
+            >
+              {folded.has(focus) ? "展开" : "折叠"}子树
+            </button>
+            <button
+              className="danger"
+              onClick={() =>
+                !activeSegment && !current.depth
+                  ? removeTree()
+                  : setModal("delete")
+              }
+            >
+              删除节点
+            </button>
+          </div>
         </Modal>
+      )}
+      {modal === "delete" ? (
+        <Modal title={"删除 · " + detail.title} close={() => setModal(null)}>
+          <p>
+            {activeSegment
+              ? "删除主题标记，保留原文。保留的支线继续关联原消息。"
+              : "此支线的消息将永久删除。保留的子支线会移到上一级原分叉点。"}
+          </p>
+          <div className="node-menu">
+            {[true, false].map((keep) => (
+              <button
+                key={String(keep)}
+                onClick={() => {
+                  const next = removeNode(tree, focus, keep);
+                  setTree(next);
+                  setFocus(next.activeBranchId);
+                  setTarget("");
+                  setDraft("");
+                  setModal(null);
+                  setFolded(new Set());
+                }}
+              >
+                {keep ? "删除并保留子支线" : "删除整棵子树"}
+              </button>
+            ))}
+          </div>
+        </Modal>
+      ) : (
+        modal && (
+          <Modal
+            title={
+              modal === "topic"
+                ? "新增主线节点"
+                : modal === "edit"
+                  ? "编辑节点资料"
+                  : "创建子支线"
+            }
+            close={() => setModal(null)}
+          >
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget),
+                  title = String(f.get("title")).trim();
+                if (!title) return;
+                const meta = {
+                  title,
+                  summary: String(f.get("summary") ?? ""),
+                  keywords: String(f.get("tags") ?? "")
+                    .split(/[,，]/)
+                    .map((k) => k.trim())
+                    .filter(Boolean),
+                };
+                if (modal === "topic") {
+                  try {
+                    const result = topic(
+                      tree,
+                      meta,
+                      String(f.get("before")),
+                      range
+                        ? [String(f.get("first")), String(f.get("last"))]
+                        : String(f.get("body")),
+                    );
+                    setTree(result.tree);
+                    setFocus(result.id);
+                    setTarget(
+                      result.tree.segments.find((s) => s.id === result.id)!
+                        .firstMessageId,
+                    );
+                    setTab("chat");
+                    setDraft("");
+                    setFolded(new Set());
+                    setLocate((n) => n + 1);
+                  } catch {
+                    alert("请输入消息，或选择顺序正确的首尾消息");
+                    return;
+                  }
+                } else if (modal === "create") {
+                  const next = createBranch(
+                    tree,
+                    current.id,
+                    String(f.get("origin")),
+                    title,
+                  );
+                  const child = branch(next, next.activeBranchId);
+                  const index = (id: string) =>
+                    current.messages.findIndex((m) => m.id === id);
+                  const at = index(child.originMessageId!);
+                  if (
+                    activeSegment &&
+                    index(activeSegment.firstMessageId) <= at &&
+                    at <= index(activeSegment.lastMessageId)
+                  )
+                    child.originSegmentId = activeSegment.id;
+                  setTree(next);
+                  setFocus(next.activeBranchId);
+                  setFolded((n) => {
+                    const a = new Set(n);
+                    a.delete(
+                      child.originSegmentId ??
+                        segmentFor(tree, current.id, child.originMessageId!)
+                          ?.id ??
+                        "",
+                    );
+                    for (const b of [...lineage, current]) a.delete(b.id);
+                    return a;
+                  });
+                  setLocate((i) => i + 1);
+                  setTarget("");
+                  setDraft("");
+                  setRole("user");
+                  setTab("chat");
+                } else
+                  setTree(
+                    activeSegment
+                      ? {
+                          ...tree,
+                          segments: tree.segments.map((s) =>
+                            s === activeSegment ? { ...s, ...meta } : s,
+                          ),
+                        }
+                      : edit(tree, current.id, meta),
+                  );
+                setModal(null);
+              }}
+            >
+              <label>
+                标题
+                <input
+                  autoFocus
+                  required
+                  pattern=".*\S.*"
+                  name="title"
+                  defaultValue={modal === "edit" ? detail.title : ""}
+                />
+              </label>
+              {modal === "topic" && (
+                <>
+                  <label>
+                    插入位置
+                    <select name="before" defaultValue={before}>
+                      <option value="">主线末尾</option>
+                      {tree.segments
+                        .filter((s) => s.branchId === root.id)
+                        .map((s) => (
+                          <option key={s.id} value={s.id}>
+                            在 {s.title} 之前
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    创建方式
+                    <select
+                      value={Number(range)}
+                      onChange={(e) => setRange(!!Number(e.target.value))}
+                    >
+                      <option value="0">新建主题</option>
+                      <option value="1" disabled={!root.messages.length}>
+                        从已有消息创建
+                      </option>
+                    </select>
+                  </label>
+                  {range ? (
+                    ["first", "last"].map((key, i) => (
+                      <label key={key}>
+                        {i ? "结束消息" : "起始消息"}
+                        <select name={key} defaultValue={target}>
+                          {root.messages.map((m, j) => (
+                            <option key={m.id} value={m.id}>
+                              {j + 1}. {m.content.slice(0, 48)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))
+                  ) : (
+                    <label>
+                      首条用户消息
+                      <textarea name="body" required />
+                    </label>
+                  )}
+                </>
+              )}
+              {modal === "create" ? (
+                <label>
+                  从哪条消息创建
+                  <select
+                    name="origin"
+                    defaultValue={origin || current.messages.at(-1)?.id}
+                  >
+                    {current.messages.map((m, i) => (
+                      <option key={m.id} value={m.id}>
+                        {i + 1}. {m.content.slice(0, 65)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <>
+                  <label>
+                    摘要
+                    <textarea
+                      name="summary"
+                      defaultValue={modal === "edit" ? detail.summary : ""}
+                    />
+                  </label>
+                  <label>
+                    关键词（逗号分隔）
+                    <input
+                      name="tags"
+                      defaultValue={
+                        modal === "edit" ? detail.keywords.join("，") : ""
+                      }
+                    />
+                  </label>
+                </>
+              )}
+              <div className="actions">
+                <button type="button" onClick={() => setModal(null)}>
+                  取消
+                </button>
+                <button className="primary">
+                  <Check size={15} />
+                  {modal === "edit"
+                    ? "保存修改"
+                    : modal === "topic"
+                      ? "创建节点"
+                      : "创建支线"}
+                </button>
+              </div>
+            </form>
+          </Modal>
+        )
       )}
     </>
   );

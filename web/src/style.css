@@ -792,3 +792,152 @@ dialog .actions {
 .tree-card {
   pointer-events: auto;
 }
+.create-row {
+  display: flex;
+  gap: 5px;
+}
+.create-row button[aria-label] {
+  width: auto;
+}
+.add-main,
+.node-menu button,
+.library-item button,
+dialog > button,
+dialog form > button {
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: #355f48;
+  background: white;
+}
+.add-main {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  box-shadow: 0 3px 10px #3453;
+  white-space: nowrap;
+  z-index: 5;
+}
+.node-menu,
+.library-item {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+.library-item {
+  grid-template-columns: 1fr auto;
+  overflow-wrap: anywhere;
+}
+.node-menu .danger,
+dialog [role="alert"] {
+  color: #ad352f;
+}
+dialog p,
+dialog h3 {
+  font-size: 14px;
+  margin: 12px 0;
+}
+dialog .pick {
+  max-height: 42vh;
+  overflow: auto;
+}
+.pick label {
+  display: flex;
+  align-items: center;
+}
+.pick input {
+  width: auto;
+}
+.message {
+  min-width: 0;
+  flex: 1;
+}
+.rich {
+  overflow: auto;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.rich ul,
+.rich ol {
+  padding-left: 20px;
+}
+.rich pre {
+  overflow: auto;
+  background: #f5f7f4;
+  padding: 10px;
+}
+.rich td,
+.rich th {
+  border: 1px solid var(--border);
+  padding: 5px;
+}
+.rich img {
+  max-width: 100%;
+  max-height: 200px;
+  cursor: zoom-in;
+}
+.rich a {
+  display: inline;
+  color: #287452;
+}
+.rich div > a {
+  display: block;
+}
+dialog.photo {
+  width: 94vw;
+  max-height: 92vh;
+  overflow: auto;
+}
+.photo img {
+  display: block;
+  max-width: none;
+  max-height: none;
+  cursor: auto;
+}
+html.night {
+  filter: invert(0.9) hue-rotate(180deg);
+  background: white;
+}
+.night img,
+.night dialog {
+  filter: invert(1) hue-rotate(180deg);
+}
+.workspace-label,
+h1 {
+  max-width: 45vw;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.crumb button,
+.workspace-label,
+.rich button {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.crumb button:hover,
+.workspace-label:hover {
+  text-decoration: underline;
+}
+.rich button {
+  display: block;
+  max-width: 100%;
+}
+.rich table {
+  border-collapse: collapse;
+}
+.night .photo img {
+  filter: none;
+}
+.rich .raw-toggle {
+  font-size: 11px;
+  color: #657d6a;
+  margin-top: 5px;
+}
+.rich .raw {
+  white-space: pre-wrap;
+}
+.brand .version {font-size:12px;letter-spacing:0;background:#deefdf;color:#205838;border-radius:6px;padding:4px 7px;}
