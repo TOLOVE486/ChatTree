@@ -74,8 +74,64 @@ try {
   await page.locator('[data-id="constructor"] .card-body').click();
   await button("个人设置").click();
   await button("模型设置").click();
-  // The default OpenAI form must offer a real dropdown before any network traffic.
+  const provider = page.getByRole("combobox", { name: "服务商" });
   const model = field("模型名称");
+  // Intercept both local calls before using the official preset. No external calls.
+  const deepSeek = "https://api.deepseek.com";
+  const dummy = "dummy-ds-value";
+  assert.equal(await provider.inputValue(), deepSeek);
+  assert.equal(await field("API 地址").inputValue(), deepSeek);
+  assert.equal(
+    await page
+      .getByRole("link", { name: /获取 DeepSeek API Key/ })
+      .getAttribute("href"),
+    "https://platform.deepseek.com/api_keys",
+  );
+  assert.equal(await model.isDisabled(), true);
+  await button("获取模型").click();
+  await page.getByText(/DeepSeek 官方 API 需要先填写/).waitFor();
+  await page.route("**/api/models", async (route) => {
+    assert.deepEqual(route.request().postDataJSON(), {
+      address: deepSeek,
+      key: dummy,
+    });
+    await route.fulfill({ json: ["mock-ds-model", "mock-ds-other"] });
+  });
+  await page.route("**/api/chat", async (route) => {
+    const body = route.request().postDataJSON();
+    assert.equal(body.address, deepSeek);
+    assert.equal(body.key, dummy);
+    assert.equal(body.model, "mock-ds-model");
+    const data = [
+      { choices: [{ delta: { reasoning_content: "not for the transcript" } }] },
+      { choices: [{ delta: { content: "OK" }, finish_reason: "stop" }] },
+    ];
+    await route.fulfill({
+      contentType: "text/event-stream",
+      body:
+        data
+          .map((chunk) => "data: " + JSON.stringify(chunk) + "\n\n")
+          .join("") + "data: [DONE]\n\n",
+    });
+  });
+  await field("API Key").fill(dummy);
+  await button("获取模型").click();
+  await model.selectOption("mock-ds-model");
+  await button("测试连接").click();
+  await page.getByText("连接成功，模型已返回文本").waitFor();
+  await button("保存并启用").click();
+  await button("AI · mock-ds-model").click();
+  assert.equal(await provider.inputValue(), deepSeek);
+  assert.equal(await model.inputValue(), "mock-ds-model");
+  await page.unroute("**/api/models");
+  await page.unroute("**/api/chat");
+  await provider.selectOption({ label: "OpenAI 官方" });
+  assert.equal(await field("API Key").inputValue(), "");
+  assert.equal(await model.inputValue(), "");
+  assert.equal(
+    await field("API 地址").inputValue(),
+    "https://api.openai.com/v1",
+  );
   await model.selectOption("gpt-4.1-mini");
   await button("获取模型").click();
   await page.getByText(/需要先填写 API Key/).waitFor();
@@ -97,6 +153,9 @@ try {
   assert.equal(await model.locator("optgroup option").count(), 1);
   assert.equal(await model.inputValue(), "account-model");
   await page.unroute("**/api/models");
+  await provider.selectOption({ label: "自定义兼容接口" });
+  assert.equal(await field("API 地址").inputValue(), "");
+  assert.equal(await field("API Key").inputValue(), "");
   const origin = "http://127.0.0.1:" + mock.address().port;
   for (const [path, expected] of [
     ["missing", /手动输入/],

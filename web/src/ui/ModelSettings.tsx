@@ -1,7 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { complete, listModels, type Config } from "../core/chat";
 
-const openAIExamples = ["gpt-4.1-mini", "gpt-5-mini"];
+const deepSeek = {
+  name: "DeepSeek",
+  address: "https://api.deepseek.com",
+  keys: "https://platform.deepseek.com/api_keys",
+  hint: "请使用 DeepSeek 开放平台密钥，调用 API 需有可用额度。",
+  examples: [] as string[],
+};
+const providers = [
+  deepSeek,
+  {
+    name: "OpenAI",
+    address: "https://api.openai.com/v1",
+    keys: "https://platform.openai.com/api-keys",
+    hint: "ChatGPT 订阅不含 API 额度，API 单独计费。",
+    examples: ["gpt-4.1-mini", "gpt-5-mini"],
+  },
+];
 type Action = "list" | "test" | "save";
 type Notice = { text: string; error?: boolean };
 
@@ -24,9 +40,7 @@ export function ModelSettings({
   config: Config | null;
   save: (config: Config | null) => void;
 }) {
-  const [address, setAddress] = useState(
-    config?.address ?? "https://api.openai.com/v1",
-  );
+  const [address, setAddress] = useState(config?.address ?? deepSeek.address);
   const [model, setModel] = useState(config?.model ?? "");
   const [key, setKey] = useState(config?.key ?? "");
   const [models, setModels] = useState<string[]>([]);
@@ -36,14 +50,23 @@ export function ModelSettings({
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
   const url = parseAddress(address.trim());
-  const official = url?.hostname === "api.openai.com";
-  const options = models.length ? models : official ? openAIExamples : [];
-  const showList = options.length > 0 && !manual;
+  const provider = providers.find(
+    (p) => new URL(p.address).origin === url?.origin,
+  );
+  const options = models.length ? models : (provider?.examples ?? []);
+  const canChoose = !!provider || options.length > 0;
+  const showList = canChoose && !manual;
+
+  function changeAddress(value: string) {
+    setAddress(value);
+    setModel("");
+    setManual(false);
+    changeAccess("");
+  }
 
   function changeAccess(nextKey: string) {
     setKey(nextKey);
     setModels([]);
-    setManual(false);
     report(null);
   }
   async function submit(action: Action) {
@@ -58,10 +81,10 @@ export function ModelSettings({
         error: true,
         text: "请填写 HTTPS 地址，本机服务可用 HTTP。地址不能包含密钥、查询参数或片段。",
       });
-    if (official && !settings.key)
+    if (provider && !settings.key)
       return report({
         error: true,
-        text: "使用 OpenAI 官方 API 需要先填写 API Key。",
+        text: "使用 " + provider.name + " 官方 API 需要先填写 API Key。",
       });
     if (settings.key && /\s/.test(settings.key))
       return report({
@@ -122,30 +145,37 @@ export function ModelSettings({
       }}
     >
       <label>
+        服务商
+        <select
+          value={provider?.address ?? ""}
+          disabled={!!busy}
+          onChange={(e) => changeAddress(e.target.value)}
+        >
+          {providers.map((p) => (
+            <option key={p.name} value={p.address}>
+              {p.name} 官方
+            </option>
+          ))}
+          <option value="">自定义兼容接口</option>
+        </select>
+      </label>
+      <label>
         API 地址
         <input
           type="url"
           required
           disabled={!!busy}
           value={address}
-          onChange={(e) => {
-            setAddress(e.target.value);
-            changeAccess("");
-            setModel("");
-          }}
+          onChange={(e) => changeAddress(e.target.value)}
           placeholder="https://example.com/v1"
         />
       </label>
       <div className="setting-field">
         <div className="setting-head">
           <label htmlFor="api-key">API Key</label>
-          {official && (
-            <a
-              href="https://platform.openai.com/api-keys"
-              target="_blank"
-              rel="noreferrer"
-            >
-              获取 OpenAI API Key ↗
+          {provider && (
+            <a href={provider.keys} target="_blank" rel="noreferrer">
+              获取 {provider.name} API Key ↗
             </a>
           )}
         </div>
@@ -157,15 +187,17 @@ export function ModelSettings({
           value={key}
           onChange={(e) => changeAccess(e.target.value)}
           placeholder={
-            official ? "粘贴 OpenAI 开发者平台的密钥" : "无需鉴权时可留空"
+            provider
+              ? "粘贴 " + provider.name + " 开放平台的密钥"
+              : "无需鉴权时可留空"
           }
         />
-        {official && <small>ChatGPT 订阅不含 API 额度，API 单独计费。</small>}
+        {provider && <small>{provider.hint}</small>}
       </div>
       <div className="setting-field">
         <div className="setting-head">
           <label htmlFor="model-name">模型名称</label>
-          {options.length > 0 && (
+          {canChoose && (
             <button
               type="button"
               disabled={!!busy}
@@ -183,29 +215,35 @@ export function ModelSettings({
             <select
               id="model-name"
               value={model}
-              disabled={!!busy}
+              disabled={!!busy || (!model && !options.length)}
               onChange={(e) => {
                 setModel(e.target.value);
                 report(null);
               }}
             >
               <option value="">
-                {models.length ? "请选择聊天模型" : "选择示例或获取模型"}
+                {models.length
+                  ? "请选择聊天模型"
+                  : options.length
+                    ? "选择示例或获取模型"
+                    : "请先获取模型"}
               </option>
               {model && !options.includes(model) && (
                 <option value={model}>{model}（已填写）</option>
               )}
-              <optgroup
-                label={
-                  models.length ? "服务商返回的模型" : "示例 · 未验证账号权限"
-                }
-              >
-                {options.map((id) => (
-                  <option key={id} value={id}>
-                    {id}
-                  </option>
-                ))}
-              </optgroup>
+              {options.length > 0 && (
+                <optgroup
+                  label={
+                    models.length ? "服务商返回的模型" : "示例 · 未验证账号权限"
+                  }
+                >
+                  {options.map((id) => (
+                    <option key={id} value={id}>
+                      {id}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           ) : (
             <input
@@ -232,7 +270,10 @@ export function ModelSettings({
           </button>
         </div>
         {showList && !models.length && (
-          <small>当前仅展示示例。填写密钥后点「获取模型」读取账号列表。</small>
+          <small>
+            {options.length > 0 ? "示例不代表账号权限。" : ""}
+            填写密钥后点「获取模型」读取{provider?.name}账号列表。
+          </small>
         )}
       </div>
       {notice && (
