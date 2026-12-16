@@ -4,9 +4,9 @@
 
 ## Windows 快速启动
 
-[下载 ChatTree-v0.2.0-Windows.zip](https://github.com/TOLOVE486/ChatTree/releases/download/v0.2.0/ChatTree-v0.2.0-Windows.zip)。已安装 Node.js 的用户可以将压缩包全部解压到新目录，双击 Start-ChatTree.cmd，保持终端开启。若未自动打开，请访问 http://127.0.0.1:5272/ 并检查左上角 v0.2.0 标识。
+[下载 ChatTree-windows-v0.2.0.zip](https://github.com/TOLOVE486/ChatTree/archive/refs/heads/windows-v0.2.0.zip)。已安装 Node.js 的用户可以将压缩包全部解压到新目录，双击 Start-ChatTree.cmd，保持终端开启。若未自动打开，请访问 http://127.0.0.1:5272/ 并检查左上角 v0.2.0 标识。
 
-GitHub 的 Code → Download ZIP 和 Source code 只含源码，需按下文安装依赖并构建后才能使用启动脚本。不同地址或端口的浏览器存储彼此独立，迁移旧记录请先在旧页面导出 JSON。
+main 分支的 Code → Download ZIP 和 Source code 只含源码，需按下文安装依赖并构建后才能使用启动脚本。不同地址或端口的浏览器存储彼此独立，迁移旧记录请先在旧页面导出 JSON。
 
 ## 导入真实对话
 
