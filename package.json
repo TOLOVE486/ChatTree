@@ -1,6 +1,6 @@
 {
   "name": "chattree",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,7 +11,7 @@
     "build": "tsc --noEmit && vite build web",
     "preview": "vite preview web",
     "test": "tsx --test tests/*.test.ts",
-    "test:chat": "node tests/chat.mjs",
+    "test:chat": "node tests/chat.mjs && node tests/connections.mjs",
     "test:browser": "node tests/browser.mjs"
   },
   "dependencies": {

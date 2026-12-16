@@ -57,7 +57,7 @@ http
         const page = await response.text();
         if (
           response.ok &&
-          page.includes("<title>ChatTree v0.3.3 · 对话工作台</title>")
+          page.includes("<title>ChatTree v0.4.0 · 对话工作台</title>")
         ) {
           console.log("当前版本已在运行，正在重新打开页面。");
           openPage();
@@ -71,6 +71,6 @@ http
       });
   })
   .listen(port, "127.0.0.1", () => {
-    console.log("ChatTree v0.3.3 已启动。");
+    console.log("ChatTree v0.4.0 已启动。");
     openPage();
   });

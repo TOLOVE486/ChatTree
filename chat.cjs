@@ -2,25 +2,12 @@
 const { Readable } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
 
-function endpoint(address, list) {
-  const url = new URL(address);
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  if (
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash ||
-    !(url.protocol === "https:" || (local && url.protocol === "http:"))
-  ) {
-    throw Error("invalid address");
-  }
-  let base = url.pathname
-    .replace(/\/+$/, "")
-    .replace(/\/(chat\/completions|models)$/, "");
-  if (!base && url.hostname === "api.openai.com") base = "/v1";
-  url.pathname = base + (list ? "/models" : "/chat/completions");
-  return url;
-}
+const {
+  endpoint,
+  headersFor,
+  requestBody,
+  modelPage,
+} = require("./providers.cjs");
 
 // Do not return provider error messages that may contain credentials or prompts.
 async function reason(response) {
@@ -70,11 +57,16 @@ module.exports = async function chat(req, res, next) {
     let url, input;
     try {
       input = JSON.parse(Buffer.concat(chunks).toString());
-      url = endpoint(input.address, list);
+      url = endpoint(
+        input.address,
+        input.protocol ?? "chat",
+        input.model,
+        list,
+      );
     } catch {
       return fail(400);
     }
-    const { key, model, messages } = input;
+    const { key, model, messages, protocol = "chat" } = input;
     if (typeof key !== "string" || /[\r\n]/.test(key)) return fail(400);
     if (
       !list &&
@@ -89,43 +81,46 @@ module.exports = async function chat(req, res, next) {
         ))
     )
       return fail(400);
-    const response = await fetch(url, {
-      method: list ? "GET" : "POST",
-      redirect: "error",
-      signal: controller.signal,
-      headers: {
-        ...(list
-          ? { Accept: "application/json" }
-          : { "Content-Type": "application/json" }),
-        ...(key ? { Authorization: "Bearer " + key } : {}),
-      },
-      body: list
-        ? undefined
-        : JSON.stringify({
-            model,
-            messages: messages.map(({ role, content }) => ({ role, content })),
-            stream: true,
-          }),
-    });
-    if (!response.ok) {
-      const code = await reason(response);
-      return fail(response.status, code);
-    }
-    if (!response.body) return fail(502, "empty_response");
+    const headers = headersFor(protocol, key);
+    const init = { redirect: "error", signal: controller.signal, headers };
     if (list) {
-      const body = await response.json().catch(() => null);
-      if (!Array.isArray(body?.data)) return fail(502, "invalid_list");
-      const ids = body.data
-        .map((item) => item?.id)
-        .filter((id) => typeof id === "string" && id.trim());
+      const models = new Set();
+      const seen = new Set();
+      headers.Accept = "application/json";
+      for (;;) {
+        const response = await fetch(url, init);
+        if (!response.ok) return fail(response.status, await reason(response));
+        const page = modelPage(
+          protocol,
+          await response.json().catch(() => null),
+        );
+        if (!page) return fail(502, "invalid_list");
+        for (const id of page.ids)
+          if (typeof id === "string" && id.trim()) models.add(id.trim());
+        if (!page.cursor) break;
+        if (typeof page.cursor !== "string" || seen.has(page.cursor))
+          return fail(502, "invalid_list");
+        seen.add(page.cursor);
+        url.searchParams.set(page.parameter, page.cursor);
+      }
       res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify([...new Set(ids)].sort()));
+      return res.end(JSON.stringify([...models].sort()));
     }
-    const stream = response.headers
-      .get("content-type")
-      ?.includes("text/event-stream");
+    headers["Content-Type"] = "application/json";
+    const response = await fetch(url, {
+      ...init,
+      method: "POST",
+      body: JSON.stringify(requestBody(protocol, model, messages)),
+    });
+    if (!response.ok) return fail(response.status, await reason(response));
+    if (!response.body) return fail(502, "empty_response");
+    const type = response.headers.get("content-type") ?? "";
     res.writeHead(200, {
-      "Content-Type": stream ? "text/event-stream" : "application/json",
+      "Content-Type": type.includes("text/event-stream")
+        ? "text/event-stream"
+        : type.includes("ndjson")
+          ? "application/x-ndjson"
+          : "application/json",
     });
     await pipeline(Readable.fromWeb(response.body), res);
   } catch (error) {

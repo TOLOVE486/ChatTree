@@ -93,6 +93,7 @@ try {
   await page.route("**/api/models", async (route) => {
     assert.deepEqual(route.request().postDataJSON(), {
       address: deepSeek,
+      protocol: "chat",
       key: dummy,
     });
     await route.fulfill({ json: ["mock-ds-model", "mock-ds-other"] });
@@ -120,11 +121,12 @@ try {
   await button("测试连接").click();
   await page.getByText("连接成功，模型已返回文本").waitFor();
   await button("保存并启用").click();
-  await button("AI · mock-ds-model").click();
+  await button("模型设置").click();
   assert.equal(await provider.inputValue(), deepSeek);
   assert.equal(await model.inputValue(), "mock-ds-model");
   await page.unroute("**/api/models");
   await page.unroute("**/api/chat");
+  await button("新增连接").click();
   await provider.selectOption({ label: "OpenAI 官方" });
   assert.equal(await field("API Key").inputValue(), "");
   assert.equal(await model.inputValue(), "");
@@ -143,6 +145,7 @@ try {
   await page.route("**/api/models", async (route) => {
     assert.deepEqual(route.request().postDataJSON(), {
       address: "https://api.openai.com/v1",
+      protocol: "chat",
       key: "dummy-test-value",
     });
     await route.fulfill({ json: ["account-model"] });

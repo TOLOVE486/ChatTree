@@ -1,5 +1,5 @@
 import { ModelSettings } from "./ModelSettings";
-import type { Config } from "../core/chat";
+import { useConnections } from "./useConnections";
 import { useEffect, useState } from "react";
 import { get, set } from "idb-keyval";
 import { main, type Conversation } from "../core/model";
@@ -19,7 +19,7 @@ function fresh(name: string, tree: Conversation) {
   return { name, trees: [tree], index: 0 };
 }
 export default function App() {
-  const [config, configure] = useState<Config | null>(null);
+  const connections = useConnections();
   const [lib, update] = useState<Library>(),
     [issue, warn] = useState(""),
     [panel, show] = useState(""),
@@ -88,7 +88,7 @@ export default function App() {
         </div>
       )}
       <Editor
-        config={config}
+        connections={connections}
         key={active + "-" + revision}
         tree={tree}
         setTree={(value) =>
@@ -119,13 +119,7 @@ export default function App() {
       {panel && (
         <Modal title={panel} close={close}>
           {panel === "模型设置" ? (
-            <ModelSettings
-              config={config}
-              save={(v) => {
-                configure(v);
-                close();
-              }}
-            />
+            <ModelSettings connections={connections} close={close} />
           ) : panel === "导入对话" ? (
             <Importer
               done={(items) =>
@@ -135,7 +129,7 @@ export default function App() {
           ) : panel === "个人设置" ? (
             <>
               <button onClick={() => show("模型设置")}>模型设置</button>
-              <p>{config ? config.model : "当前为离线模式"}</p>
+              <p>{connections.current?.model ?? "当前为离线模式"}</p>
               <label>
                 昵称
                 <input

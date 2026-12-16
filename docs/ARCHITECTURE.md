@@ -16,10 +16,12 @@ nodes.ts 处理主题和删除。删除支线后若保留后代，直接子支�
 
 存储每次写入整个工作区集合。大归档受内存和配额限制，不支持多标签页并发编辑。自动化测试使用模拟归档，未验证所有官方导出版本。
 
-## v0.3 自定义模型
+## v0.4 模型连接
 
-chat.cjs 由 serve.cjs 和 Vite 共用，只在本机接受同源 JSON POST。配置保存在 Library 组件的独立内存状态中，每次请求通过本机转发 Bearer 鉴权，禁止重定向。请求体上限 16 MiB，超时 180 秒。core/chat.ts 按消息 ID 截断祖先链，解析 Chat Completions 的流式 SSE 或普通 JSON。useChat 暂存流式内容，成功后才写入源分支。tests/chat.mjs 使用本机模拟服务。
+`useConnections` 在 Library 的独立内存状态中管理连接和选中项。每个连接都有独立的 ID、名称、接口格式、地址、密钥、模型列表、手动添加的 ID 和上次选择。切换模型使用连接 ID 和模型 ID，允许重复地址与模型名。离线只取消选中，删除连接移除对应配置，刷新页面清空所有配置。连接不会写入 IndexedDB 或导出 JSON。
 
-## 模型选择
+`core/chat.ts` 仅将所选连接的必要字段发送到本机。模型列表通过 POST /api/models 获取，不传消息。POST /api/chat 只携带当前分支和各祖先截至分叉点的文本。`useChat` 暂存流式输出，成功后才写入源分支。切换连接不会触发请求。
 
-本机 POST /api/models 只需地址和密钥，服务端向对应的 /models 发起 GET，返回去重的模型 ID。与 /api/chat 共享地址校验、请求来源限制和 Bearer 鉴权。列表只保存在设置弹窗内，修改地址或密钥会清空列表。服务商错误只映射已知错误码，不向页面传递服务商的错误原文。
+`chat.cjs` 由 serve.cjs 和 Vite 共用，仅接受本机同源 JSON POST，禁止重定向，请求上限 16 MiB。模型列表超时 20 秒，聊天超时 180 秒。服务商错误只映射已知错误码。`providers.cjs` 负责组装 Chat Completions、Responses、Anthropic Messages、Gemini generateContent 和 Ollama Chat 的路径、鉴权、消息和列表。列表支持 Gemini、Anthropic 分页及按 ID 去重。
+
+浏览器按接口格式解析 SSE、NDJSON 或普通 JSON，只提取可见文本。tests/chat.mjs 和 tests/connections.mjs 使用本机模拟服务。tests/providers.test.ts 验证地址、请求参数与非流式解析。

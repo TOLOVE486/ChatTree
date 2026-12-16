@@ -1,30 +1,40 @@
-# ChatTree 0.3.3
+# ChatTree 0.4.0
 
 在本地整理 ChatGPT 长对话。首次启动会读取旧版存档，没有存档时显示 Java Practice Exam 示例。
 
 ## Windows 快速启动
 
-[下载 ChatTree-windows-v0.3.3.zip](https://github.com/TOLOVE486/ChatTree/archive/refs/heads/windows-v0.3.3.zip)。已安装 Node.js 的用户可以将压缩包全部解压到新目录，双击 Start-ChatTree.cmd，保持终端开启。若未自动打开，请访问 http://127.0.0.1:5272/ 并检查左上角 v0.3.3 标识。
+[下载 ChatTree-windows-v0.4.0.zip](https://github.com/TOLOVE486/ChatTree/archive/refs/heads/windows-v0.4.0.zip)。已安装 Node.js 的用户可以将压缩包全部解压到新目录，双击 Start-ChatTree.cmd，保持终端开启。若未自动打开，请访问 http://127.0.0.1:5272/ 并检查左上角 v0.4.0 标识。
 
 若双击无反应，在解压后的文件夹地址栏输入 cmd 并回车，运行 `node serve.cjs` 查看启动结果。若旧版仍在运行，请先在旧窗口按 Ctrl+C。
 
 main 分支的 Code → Download ZIP 和 Source code 只含源码，需按下文安装依赖并构建后才能使用启动脚本。不同地址或端口的浏览器存储彼此独立，迁移旧记录请先在旧页面导出 JSON。
 
-## 连接模型
+## 连接与切换模型
 
-默认离线。点输入框上方「离线 · 模型设置」或头像 → 模型设置。
+默认离线。ChatTree 不限制连接数、每个连接的模型数或累计调用次数。每次只向当前选中的模型发送一次请求。模型使用权限、费用、速率和上下文长度由服务商决定。ChatGPT 订阅不含 OpenAI API 额度。
 
-1. 首次打开模型设置默认选中「DeepSeek 官方」，地址为 `https://api.deepseek.com`。在 [DeepSeek 开放平台](https://platform.deepseek.com/api_keys) 创建 API Key，确认有可用额度后，将密钥粘贴到本机 API Key 栏。切换服务商会清空密钥和模型选择。
-2. 点「获取模型」，在「模型名称」下拉框里选支持 Chat Completions 的文本模型。获取列表仅查询服务商的 `/models`，不发送聊天记录。未获取前显示的 OpenAI 示例不代表账号权限。获取成功也不代表列表里的每个模型都支持文本对话。
-3. 点「测试连接」，成功后点「保存并启用」。提示 401 时核对密钥，提示额度不足时检查 API 账单与用量上限。不要在报错截图中包含密钥。
+1. 点输入框上方「离线 · 模型设置」或头像 → 模型设置。首次默认选中 DeepSeek 官方。按需填写「连接名称」，例如「个人」或「工作」。
+2. 选择服务商和接口格式，核对地址，再在本机填写 API Key。只使用可信的地址，远程必须使用 HTTPS，本机可用 HTTP。修改地址会清空表单中的密钥和模型。
+3. 点「获取模型」，选择支持文本对话的模型。列表查询不发送聊天记录，但可能包括不支持聊天的模型。示例模型不代表账号权限。服务商不提供列表时可手动输入模型 ID，点「加入模型列表」可继续录入其他 ID。刷新列表会保留手动添加的模型。
+4. 可点「测试连接」发送一条可能计费的短消息。点「保存并启用」后，在输入框上方的下拉菜单中切换该连接下的模型。模型选择适用于本页所有工作区。
+5. 再点「模型设置」→「新增连接」添加其他服务商或同一服务商的其他账号。若在已有连接上修改并保存，会更新该连接。选择「离线录入」可暂停模型调用，连接仍可切回。删除连接不会删除聊天记录。
 
-使用 OpenAI 时，选择「OpenAI 官方」自动填入 `https://api.openai.com/v1`，在 [OpenAI 开发者平台](https://platform.openai.com/api-keys) 创建密钥。ChatGPT 订阅不含 API 额度。
+| 服务商 | 接口格式 | 基础地址 |
+| --- | --- | --- |
+| [DeepSeek](https://platform.deepseek.com/api_keys) | OpenAI Chat Completions | `https://api.deepseek.com` |
+| [OpenAI](https://platform.openai.com/api-keys) | OpenAI Chat Completions 或 OpenAI Responses | `https://api.openai.com/v1` |
+| [Anthropic](https://console.anthropic.com/settings/keys) | Anthropic Messages | `https://api.anthropic.com/v1` |
+| [Gemini](https://aistudio.google.com/apikey) | Gemini generateContent | `https://generativelanguage.googleapis.com/v1beta` |
+| Ollama 本机 | Ollama Chat | `http://127.0.0.1:11434` |
 
-选择「自定义兼容接口」可填写基础地址或完整的 `/chat/completions` 地址。若服务商不提供列表或密钥无读取权限，可以手动输入模型 ID。只使用可信地址，远程必须使用 HTTPS，本机可用 HTTP。修改地址会清空密钥。
+其他服务商选「自定义兼容接口」，按其文档选择上述五种格式之一，填写包含版本路径的基础地址。兼容 Chat Completions 的服务也可填完整的 `/chat/completions` 地址。本机 Ollama 需先运行服务并安装模型。暂不支持需要额外签名、特殊请求头或查询参数的接口。
 
-「测试连接」会请求一次简短回答，可能计费。点「保存并启用」后本页所有工作区使用该模型。配置只在页面内存中保留，刷新、关闭或「停用并清除」后失效。只通过本机启动器或本机 Vite 服务使用，纯静态托管不提供模型接口。
+**连接配置和密钥仅保留在本页内存中**，刷新或关闭后需重新填写，不写入聊天备份。只通过本机启动器或本机 Vite 服务使用，纯静态托管不提供模型接口。提示 401 时核对密钥，提示额度不足时检查服务商的账单与用量上限。不要在报错截图中包含密钥。
 
-发送时会把当前分支截至问题的文本和各祖先截至分叉点的文本传给所选服务商，不上传附件、旁支或分叉后的父级消息。长对话可能超过模型上下文上限。切换节点或停止会取消未完成的回答，问题保留，可按「请求回答」重试。最近一轮没有附件且回答未作为分叉点时，可确认重新生成。成功后替换该回答。
+发送时会把当前分支截至问题的文本和各祖先截至分叉点的文本传给所选服务商，可能包括其他模型此前的回答，不上传附件、旁支或分叉后的父级消息。切换模型本身不会发出请求。切换节点或停止会取消未完成的回答，问题保留，可按「请求回答」重试。最近一轮没有附件且回答未作为分叉点时，可确认重新生成，成功后替换该回答。
+
+本机服务单次请求体上限 16 MiB，获取列表超时 20 秒，生成回答超时 180 秒。Anthropic Messages 请求使用 `max_tokens=4096`。长对话仍可能超过模型上下文上限。
 
 ## 导入真实对话
 
@@ -74,7 +84,7 @@ npm run test:browser
 npm run test:chat
 ```
 
-也可设置 CHROME_PATH 指向 Chromium 可执行文件。浏览器测试使用独立的临时配置，验证折叠搜索定位、消息与刷新恢复、创建支线、资料修改、真实下载与文件导入。
+也可设置 CHROME_PATH 指向 Chromium 可执行文件。浏览器测试使用独立的临时配置，验证折叠搜索定位、消息与刷新恢复、创建支线、资料修改、真实下载与文件导入。`test:chat` 使用本机模拟服务验证五种接口格式、同服务多账号切换与分支上下文，不需要真实 API Key。
 
 ## 项目结构与路线图
 

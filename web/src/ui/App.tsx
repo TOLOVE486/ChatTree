@@ -1,5 +1,6 @@
 import { useChat } from "./useChat";
-import type { Config } from "../core/chat";
+import type { Connections } from "./useConnections";
+import { ModelSwitcher } from "./ModelSwitcher";
 import { SplitView } from "./SplitView";
 import { useMemo, useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -72,7 +73,7 @@ export function Modal({
   );
 }
 export function Editor({
-  config,
+  connections,
   tree,
   setTree,
   workspace,
@@ -80,7 +81,7 @@ export function Editor({
   show,
   removeTree,
 }: {
-  config: Config | null;
+  connections: Connections;
   tree: Conversation;
   setTree: React.Dispatch<React.SetStateAction<Conversation>>;
   workspace: string;
@@ -88,6 +89,7 @@ export function Editor({
   show: (v: string) => void;
   removeTree: () => void;
 }) {
+  const config = connections.current;
   const [range, setRange] = useState(false),
     [before, insert] = useState(""),
     [menu, context] = useState(false);
@@ -215,7 +217,7 @@ export function Editor({
           <span className="logo">
             <GitFork size={24} />
           </span>
-          ChatTree <small className="version">v0.3.3</small>
+          ChatTree <small className="version">v0.4.0</small>
         </div>
         <div className="separator" />
         <button className="workspace-label" onClick={() => show("工作区")}>
@@ -412,13 +414,11 @@ export function Editor({
                 </div>
                 <div className="composer">
                   <div className="model-row">
-                    <button
+                    <ModelSwitcher
+                      connections={connections}
                       disabled={busy}
-                      title={config?.address}
-                      onClick={() => show("模型设置")}
-                    >
-                      {config ? "AI · " + config.model : "离线 · 模型设置"}
-                    </button>
+                      settings={() => show("模型设置")}
+                    />
                     {busy ? (
                       <button onClick={stop}>停止生成</button>
                     ) : config && last?.role === "user" ? (
@@ -572,7 +572,7 @@ export function Editor({
             IndexedDB 本地存储
           </span>
           <span>
-            ChatTree <i /> v0.3.3
+            ChatTree <i /> v0.4.0
           </span>
         </footer>
       </main>

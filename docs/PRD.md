@@ -29,4 +29,10 @@
 
 ## v0.3 自定义模型
 
-保留离线录入。用户可显式启用 OpenAI Chat Completions 兼容文本服务，测试连接、在各级分支发送消息、停止、重试或重新生成。当前不含原生 Anthropic、Gemini 协议及多模态请求。
+保留离线录入。用户可显式启用 OpenAI Chat Completions 兼容文本服务，测试连接、在各级分支发送消息、停止、重试或重新生成。
+
+## v0.4 多连接与多模型
+
+同一页可以添加任意数量的服务商、账号和模型，允许多个账号使用同一地址与模型。支持 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages、Gemini generateContent、Ollama Chat 及兼容上述格式的服务。用户可从服务商获取列表或手动添加 ID，按连接切换模型或切回离线。
+
+默认每次只调用明确选中的一个文本模型。切换和删除连接不删除聊天历史。刷新页面清空所有连接和密钥。无应用层累计调用次数配额，服务商的权限与计费照常生效。本版不含多模型并行回答及多模态请求。
