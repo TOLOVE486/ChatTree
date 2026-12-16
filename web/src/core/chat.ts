@@ -19,45 +19,86 @@ export function contextFor(
   );
 }
 
+const explanations: Record<string, string> = {
+  invalid_api_key: "请检查 API Key 是否有效，是否属于当前服务商。",
+  insufficient_quota: "API 可用额度不足，请检查服务商的账单、余额或用量上限。",
+  rate_limit_exceeded: "请求达到速率上限，请稍后重试。",
+  model_not_found: "本账号无法使用这个模型，请核对模型 ID 和项目权限。",
+  context_length_exceeded: "上下文超过模型限制，请缩短对话。",
+  unsupported_country_region_territory: "服务商不支持当前所在地区。",
+  local_only: "请通过本机的 ChatTree 启动窗口打开页面。",
+  unknown_host: "找不到服务商域名，请核对 API 地址和 DNS。",
+  refused: "模型服务拒绝连接，请检查地址、端口和服务是否已启动。",
+  invalid_list: "服务商没有返回 OpenAI 兼容的模型列表。",
+  empty_response: "服务商返回空响应，请核对 API 地址。",
+  400: "请检查 API 地址、模型名称和服务商支持的请求格式。",
+  401: "请检查 API Key，确保只粘贴密钥本身。",
+  402: "请检查服务商的 API 余额或付费状态。",
+  403: "服务商拒绝访问，请检查项目和密钥的权限。",
+  404: "请检查接口路径及模型 ID，并确认支持 Chat Completions。",
+  405: "该接口不支持当前请求方式。",
+  413: "请求内容过长，请缩短对话。",
+  429: "请求过于频繁或额度不足，请检查 API 用量和余额。",
+  502: "无法连接模型服务，请检查地址和网络。",
+  504: "模型服务响应超时，请稍后重试。",
+};
+
+async function request(
+  path: "/api/models" | "/api/chat",
+  payload: object,
+  signal: AbortSignal,
+) {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal,
+    });
+  } catch {
+    throw Error("无法连接本地 ChatTree 服务，请确认启动窗口仍在运行。");
+  }
+  if (!response.ok || !response.body) {
+    const code = response.headers.get("X-ChatTree-Error") ?? "";
+    const fallback =
+      path === "/api/models" && response.status === 404
+        ? "未找到模型列表接口，请检查地址是否包含服务商要求的版本路径。"
+        : explanations[response.status];
+    throw Error(
+      "请求失败 " +
+        response.status +
+        " · " +
+        (explanations[code] ?? fallback ?? "请检查服务状态。"),
+    );
+  }
+  return response;
+}
+
+export async function listModels(
+  { address, key }: Pick<Config, "address" | "key">,
+  signal: AbortSignal,
+): Promise<string[]> {
+  const response = await request("/api/models", { address, key }, signal);
+  const models = await response.json().catch(() => null);
+  if (!Array.isArray(models) || !models.every((id) => typeof id === "string"))
+    throw Error("模型列表格式不兼容。");
+  if (!models.length)
+    throw Error("服务商未返回可用模型，请核对账号权限或本地模型安装情况。");
+  return models;
+}
+
 export async function complete(
   config: Config,
   messages: Turn[],
   signal: AbortSignal,
   progress: (text: string) => void,
 ) {
-  let response: Response;
-  try {
-    response = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...config, messages }),
-      signal,
-    });
-  } catch {
-    throw Error("无法连接本地 ChatTree 服务");
-  }
-  const errors: Record<number, string> = {
-    400: "请检查地址、模型名及请求参数",
-    401: "请检查 API Key",
-    403: "请检查访问权限并使用本机地址启动",
-    404: "请检查接口路径和模型名称",
-    413: "上下文过长",
-    429: "请求过多或余额不足",
-    502: "无法连接模型服务，请检查地址和网络",
-    504: "生成超时",
-  };
-  if (!response.ok || !response.body)
-    throw Error(
-      "请求失败 " +
-        response.status +
-        " · " +
-        (errors[response.status] ?? "请检查服务状态"),
-    );
+  const response = await request("/api/chat", { ...config, messages }, signal);
+  const body = response.body!;
   let text = "";
   if (response.headers.get("content-type")?.includes("text/event-stream")) {
-    const reader = response.body
-      .pipeThrough(new TextDecoderStream())
-      .getReader();
+    const reader = body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = "",
       finished = false;
     try {

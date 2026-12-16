@@ -30,7 +30,8 @@ function openPage() {
 }
 http
   .createServer((req, res) => {
-    if (req.url === "/api/chat") return chat(req, res);
+    if (req.url === "/api/chat" || req.url === "/api/models")
+      return chat(req, res);
     const url = req.url.split("?")[0];
     if (url !== "/" && !files.has(url)) {
       res.writeHead(404);
@@ -56,7 +57,7 @@ http
         const page = await response.text();
         if (
           response.ok &&
-          page.includes("<title>ChatTree v0.3.1 · 对话工作台</title>")
+          page.includes("<title>ChatTree v0.3.2 · 对话工作台</title>")
         ) {
           console.log("当前版本已在运行，正在重新打开页面。");
           openPage();
@@ -70,6 +71,6 @@ http
       });
   })
   .listen(port, "127.0.0.1", () => {
-    console.log("ChatTree v0.3.1 已启动。");
+    console.log("ChatTree v0.3.2 已启动。");
     openPage();
   });

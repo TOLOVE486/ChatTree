@@ -19,3 +19,7 @@ nodes.ts 处理主题和删除。删除支线后若保留后代，直接子支�
 ## v0.3 自定义模型
 
 chat.cjs 由 serve.cjs 和 Vite 共用，只在本机接受同源 JSON POST。配置保存在 Library 组件的独立内存状态中，每次请求通过本机转发 Bearer 鉴权，禁止重定向。请求体上限 16 MiB，超时 180 秒。core/chat.ts 按消息 ID 截断祖先链，解析 Chat Completions 的流式 SSE 或普通 JSON。useChat 暂存流式内容，成功后才写入源分支。tests/chat.mjs 使用本机模拟服务。
+
+## 模型选择
+
+本机 POST /api/models 只需地址和密钥，服务端向对应的 /models 发起 GET，返回去重的模型 ID。与 /api/chat 共享地址校验、请求来源限制和 Bearer 鉴权。列表只保存在设置弹窗内，修改地址或密钥会清空列表。服务商错误只映射已知错误码，不向页面传递服务商的错误原文。

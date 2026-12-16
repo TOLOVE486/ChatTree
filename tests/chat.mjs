@@ -3,9 +3,37 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const requests = [];
+const listings = [];
 const mock = createServer(async (req, res) => {
   let body = "";
   for await (const chunk of req) body += chunk;
+  if (req.method === "GET") {
+    listings.push({ body, path: req.url, auth: req.headers.authorization });
+    if (req.url === "/missing/models") {
+      res.writeHead(404);
+      return res.end();
+    }
+    if (req.url === "/billing/models") {
+      res.writeHead(429);
+      return res.end(
+        JSON.stringify({
+          error: { code: "insufficient_quota", message: "do-not-display" },
+        }),
+      );
+    }
+    if (req.url === "/empty/models")
+      return res.end(JSON.stringify({ data: [] }));
+    return res.end(
+      JSON.stringify({
+        data: [
+          { id: "test-model" },
+          { id: "another-model" },
+          { id: "test-model" },
+          { id: null },
+        ],
+      }),
+    );
+  }
   const input = JSON.parse(body);
   requests.push({ input, path: req.url, auth: req.headers.authorization });
   if (requests.length === 1) {
@@ -46,11 +74,64 @@ try {
   await page.locator('[data-id="constructor"] .card-body').click();
   await button("个人设置").click();
   await button("模型设置").click();
-  await field("API 地址").fill(
-    "http://127.0.0.1:" + mock.address().port + "/v1/",
-  );
-  await field("模型名称").fill("test-model");
+  // The default OpenAI form must offer a real dropdown before any network traffic.
+  const model = field("模型名称");
+  await model.selectOption("gpt-4.1-mini");
+  await button("获取模型").click();
+  await page.getByText(/需要先填写 API Key/).waitFor();
+  await button("手动输入 ID").click();
+  await model.fill("my-id");
+  await button("从列表选择").click();
+  assert.equal(await model.inputValue(), "my-id");
+  // Simulate this account's list in the browser. Never call a real provider.
+  await page.route("**/api/models", async (route) => {
+    assert.deepEqual(route.request().postDataJSON(), {
+      address: "https://api.openai.com/v1",
+      key: "dummy-test-value",
+    });
+    await route.fulfill({ json: ["account-model"] });
+  });
   await field("API Key").fill("dummy-test-value");
+  await button("获取模型").click();
+  await model.selectOption("account-model");
+  assert.equal(await model.locator("optgroup option").count(), 1);
+  assert.equal(await model.inputValue(), "account-model");
+  await page.unroute("**/api/models");
+  const origin = "http://127.0.0.1:" + mock.address().port;
+  for (const [path, expected] of [
+    ["missing", /手动输入/],
+    ["billing", /额度不足/],
+    ["empty", /未返回可用模型/],
+  ]) {
+    await field("API 地址").fill(origin + "/" + path);
+    assert.equal(await field("API Key").inputValue(), "");
+    await button("获取模型").click();
+    await page.getByText(expected).waitFor();
+    assert.ok(
+      !(await page.locator("dialog").innerText()).includes("do-not-display"),
+    );
+    await model.fill("manual-model");
+  }
+  await field("API 地址").fill(origin + "/v1/chat/completions/");
+  await field("API Key").fill("dummy-test-value");
+  await button("获取模型").click();
+  await page.getByText(/获取了 2 个模型/).waitFor();
+  assert.deepEqual(listings.at(-1), {
+    body: "",
+    path: "/v1/models",
+    auth: "Bearer dummy-test-value",
+  });
+  assert.equal(requests.length, 0);
+  assert.equal(await model.locator("optgroup option").count(), 2);
+  await model.selectOption("test-model");
+  await button("刷新模型").click();
+  await button("刷新模型").waitFor();
+  assert.equal(await model.inputValue(), "test-model");
+  await field("API Key").fill("other-key");
+  assert.equal(await model.locator("option").count(), 0);
+  await field("API Key").fill("dummy-test-value");
+  await button("获取模型").click();
+  await model.selectOption("test-model");
   await button("测试连接").click();
   await page.getByText("连接成功，模型已返回文本").waitFor();
   assert.equal(requests[0].input.messages.length, 1);

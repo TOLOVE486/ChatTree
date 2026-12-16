@@ -215,7 +215,7 @@ export function Editor({
           <span className="logo">
             <GitFork size={24} />
           </span>
-          ChatTree <small className="version">v0.3.1</small>
+          ChatTree <small className="version">v0.3.2</small>
         </div>
         <div className="separator" />
         <button className="workspace-label" onClick={() => show("工作区")}>
@@ -572,7 +572,7 @@ export function Editor({
             IndexedDB 本地存储
           </span>
           <span>
-            ChatTree <i /> v0.3.1
+            ChatTree <i /> v0.3.2
           </span>
         </footer>
       </main>

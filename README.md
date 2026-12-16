@@ -1,10 +1,10 @@
-# ChatTree 0.3.1
+# ChatTree 0.3.2
 
 在本地整理 ChatGPT 长对话。首次启动会读取旧版存档，没有存档时显示 Java Practice Exam 示例。
 
 ## Windows 快速启动
 
-[下载 ChatTree-windows-v0.3.1.zip](https://github.com/TOLOVE486/ChatTree/archive/refs/heads/windows-v0.3.1.zip)。已安装 Node.js 的用户可以将压缩包全部解压到新目录，双击 Start-ChatTree.cmd，保持终端开启。若未自动打开，请访问 http://127.0.0.1:5272/ 并检查左上角 v0.3.1 标识。
+[下载 ChatTree-windows-v0.3.2.zip](https://github.com/TOLOVE486/ChatTree/archive/refs/heads/windows-v0.3.2.zip)。已安装 Node.js 的用户可以将压缩包全部解压到新目录，双击 Start-ChatTree.cmd，保持终端开启。若未自动打开，请访问 http://127.0.0.1:5272/ 并检查左上角 v0.3.2 标识。
 
 若双击无反应，在解压后的文件夹地址栏输入 cmd 并回车，运行 `node serve.cjs` 查看启动结果。若旧版仍在运行，请先在旧窗口按 Ctrl+C。
 
@@ -12,7 +12,13 @@ main 分支的 Code → Download ZIP 和 Source code 只含源码，需按下文
 
 ## 连接自定义模型
 
-默认离线。点输入框上方「离线 · 模型设置」或头像 → 模型设置，填写服务商的 OpenAI 兼容基础地址（如 https://api.openai.com/v1）或完整的 /chat/completions 地址、模型 ID 和 API Key。只使用可信地址，远程必须使用 HTTPS，本机可用 HTTP。修改地址会清空密钥。
+默认离线。点输入框上方「离线 · 模型设置」或头像 → 模型设置。
+
+1. OpenAI 官方用户保留 `https://api.openai.com/v1`，在 [OpenAI 开发者平台](https://platform.openai.com/api-keys) 创建密钥，粘贴到本机 API Key 栏。ChatGPT 订阅不含 API 额度。
+2. 点「获取模型」，在「模型名称」下拉框里选支持 Chat Completions 的文本模型。获取列表仅查询服务商的 `/models`，不发送聊天记录。未获取前显示的 OpenAI 示例不代表账号权限。获取成功也不代表列表里的每个模型都支持文本对话。
+3. 点「测试连接」，成功后点「保存并启用」。提示 401 时核对密钥，提示额度不足时检查 API 账单与用量上限。不要在报错截图中包含密钥。
+
+其他兼容服务可填写基础地址或完整的 `/chat/completions` 地址。若服务商不提供列表或密钥无读取权限，可以手动输入模型 ID。只使用可信地址，远程必须使用 HTTPS，本机可用 HTTP。修改地址会清空密钥。
 
 「测试连接」会请求一次简短回答，可能计费。点「保存并启用」后本页所有工作区使用该模型。配置只在页面内存中保留，刷新、关闭或「停用并清除」后失效。只通过本机启动器或本机 Vite 服务使用，纯静态托管不提供模型接口。
 

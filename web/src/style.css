@@ -1012,3 +1012,57 @@ h1 {
   line-height: 1.7;
   padding: 12px;
 }
+.model-settings .setting-field {
+  margin-bottom: 16px;
+  font-size: 12px;
+}
+.model-settings .setting-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+.model-settings .setting-head label {
+  margin: 0;
+}
+.setting-head button,
+.setting-head a {
+  background: none;
+  border: none;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--green);
+}
+.model-settings small {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: #52655b;
+}
+.model-picker select,
+.model-picker input {
+  flex: 1;
+  min-width: 0;
+}
+.model-settings p {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #52655b;
+  margin: 6px 0;
+}
+.model-settings .model-notice {
+  padding: 9px 12px;
+  background: #edf5ee;
+  color: var(--green);
+  border-radius: 6px;
+}
+.model-settings [role="alert"] {
+  background: #fff1eb;
+  color: #973b26;
+}
+.model-settings > .actions:last-child {
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
