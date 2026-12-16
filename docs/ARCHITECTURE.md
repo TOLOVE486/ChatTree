@@ -10,4 +10,8 @@ React + TypeScript + Vite 单页应用。React Flow 绘制节点和边，浏览�
 
 ## 存储与恢复
 
-键名为 chattree.conversation.v1，完整格式见 [Java 示例](../examples/java-practice-exam.json)。选中的分支随快照保存，搜索、折叠和视图缩放是临时状态。没有产品数量上限，实际容量受浏览器内存和 localStorage 配额限制。保存失败时页面提示导出。无法解析旧存档时，页面展示示例并暂停自动保存，直到用户导入有效文件。请使用单个标签页编辑，多个窗口间没有写入协调。
+Library 在 IndexedDB 的 chattree.library.v2 键保存工作区列表、各树、选择和偏好。首次启动读取旧版 localStorage 的 chattree.conversation.v1，保留原键。导出仍是单树 v1 JSON，Message.files 可选，内含名称和可选的本地 data URL。Branch.originSegmentId 可选，用于消除主题范围重叠时的歧义，要求来源消息位于父分支对应主题中。示例见 examples/java-practice-exam.json。
+
+nodes.ts 处理主题和删除。删除支线后若保留后代，直接子支线继承原分叉点，整组后代深度减一。删除主题仅移除标记和指定的子树。结果重新通过快照校验。import.ts 从选中路径末端追溯父链，逆序还原可见消息，按需读取 ZIP 附件。
+
+存储每次写入整个工作区集合。大归档受内存和配额限制，不支持多标签页并发编辑。自动化测试使用模拟归档，未验证所有官方导出版本。
