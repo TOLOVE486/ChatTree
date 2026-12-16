@@ -205,7 +205,10 @@ test("主线连续新增 101 个节点与中间插入，主题内追加消息", 
   assert.throws(() => topic(tree, meta, "", ["exam-m3", "exam-m1"]));
 });
 test("重复主题范围保留原锚点，删除可提升子支线或移除子树", () => {
-  const { tree } = topic(fixture(), meta, "q2", ["exam-m3", "exam-m4"]);
+  const tree = fixture();
+  assert.throws(() => topic(tree, meta, "q2", ["exam-m3", "exam-m4"]));
+  // Older backups may contain overlapping ranges.
+  tree.segments.unshift({ ...tree.segments[1], id: "older" });
   assert.equal(
     layout(tree, new Set()).find((c) => c.id === "constructor")?.parent,
     "q2",

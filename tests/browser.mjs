@@ -203,6 +203,49 @@ try {
   );
   await button("关闭原图").click();
   assert.equal((await state()).branches[0].messages.length, 2);
+  const composer = page.getByLabel("模拟消息", { exact: true });
+  await composer.fill("第一行");
+  await composer.press("Shift+Enter");
+  await composer.pressSequentially("abc");
+  assert.equal(await composer.inputValue(), "第一行\nabc");
+  await composer.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  assert.equal(await composer.inputValue(), "第一行\nabc");
+  await composer.press("Enter");
+  await page.locator(".rich").filter({ hasText: "第一行" }).waitFor();
+  await page.locator(".add-main").click();
+  await page
+    .locator("select")
+    .filter({ hasText: "从已有消息创建" })
+    .selectOption("1");
+  const first = page.locator("[name=first]");
+  const last = page.locator("[name=last]");
+  assert.equal(await first.locator("option").count(), 3);
+  await first.selectOption({ index: 1 });
+  assert.equal(await last.locator("option").count(), 2);
+  await page.locator("[name=title]").fill("中间主题");
+  await button("创建节点").click();
+  await page.locator(".add-main").click();
+  await page
+    .locator("select")
+    .filter({ hasText: "从已有消息创建" })
+    .selectOption("1");
+  assert.equal(await first.locator("option").count(), 2);
+  assert.equal(await last.locator("option").count(), 1);
+  await button("取消").click();
+  for (let d = 1; d <= 3; d++) {
+    await button("创建子支线").click();
+    await page.locator("[name=title]").fill("测试层级" + d);
+    if (d > 1) await page.locator("[name=anchor]").fill("分叉起点" + d);
+    await button("创建支线").click();
+    await page
+      .locator(".detail-head")
+      .getByText("测试层级" + d)
+      .waitFor();
+    const tree = await state();
+    assert.equal(tree.branches.at(-1).depth, d);
+    assert.equal(tree.branches.at(-1).parentBranchId, tree.branches.at(-2).id);
+  }
+  assert.ok(await button("已达三级支线上限").isDisabled());
   assert.deepEqual(errors, []);
   console.log(
     "Browser flow passed: collapse, search reveal, depth guard, messages, reload, navigation, branch origin, edit, export and import.",

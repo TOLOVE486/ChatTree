@@ -14,6 +14,6 @@ http.createServer((req,res)=>{
  process.exitCode=1
 }).listen(port,'127.0.0.1',()=>{
  const url='http://127.0.0.1:'+port+'/'
- console.log('ChatTree v0.2.1 - '+url+' - Keep this window open.')
+ console.log('ChatTree v0.2.2 - '+url+' - Keep this window open.')
  if(process.platform==='win32')require('node:child_process').execFile('cmd.exe',['/d','/c','start','',url],err=>{if(err)console.log('Open '+url+' manually.')})
 })

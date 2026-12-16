@@ -1,5 +1,5 @@
 import { SplitView } from "./SplitView";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useMemo, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
@@ -23,7 +23,13 @@ import {
   BookOpen,
 } from "lucide-react";
 import Body from "./Body";
-import { append, topic, removeNode } from "../core/nodes";
+import {
+  availableMessages,
+  rangeEnds,
+  append,
+  topic,
+  removeNode,
+} from "../core/nodes";
 import type { Conversation } from "../core/model";
 import {
   branch,
@@ -84,6 +90,7 @@ export function Editor({
   function addTopic(at = "") {
     insert(at);
     setRange(false);
+    setFirst(target);
     setModal("topic");
   }
   const [folded, setFolded] = useState(new Set<string>()),
@@ -102,6 +109,17 @@ export function Editor({
     root = main(tree);
   const activeSegment = tree.segments.find((s) => s.id === focus);
   const detail = activeSegment ?? current;
+  const [first, setFirst] = useState("");
+  const options = useMemo(
+    () => (modal === "topic" ? availableMessages(tree) : []),
+    [tree, modal],
+  );
+  const startId =
+    options.find((o) => o.message.id === first)?.message.id ??
+    options[0]?.message.id ??
+    "";
+  const ends = rangeEnds(options, startId);
+
   const lineage: (typeof current)[] = [];
   let ancestor = current;
   while (ancestor.parentBranchId) {
@@ -168,7 +186,7 @@ export function Editor({
           <span className="logo">
             <GitFork size={24} />
           </span>
-          ChatTree <small className="version">v0.2.1</small>
+          ChatTree <small className="version">v0.2.2</small>
         </div>
         <div className="separator" />
         <button className="workspace-label" onClick={() => show("工作区")}>
@@ -384,7 +402,19 @@ export function Editor({
                   >
                     <textarea
                       aria-label="模拟消息"
-                      placeholder="写一条模拟消息…"
+                      placeholder="Enter 发送，Shift + Enter 换行"
+                      onKeyDown={(e) => {
+                        if (
+                          e.key !== "Enter" ||
+                          e.shiftKey ||
+                          e.nativeEvent.isComposing ||
+                          e.nativeEvent.keyCode === 229
+                        )
+                          return;
+                        e.preventDefault();
+                        if (!e.repeat && draft.trim())
+                          e.currentTarget.form?.requestSubmit();
+                      }}
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
                     />
@@ -452,15 +482,11 @@ export function Editor({
                 •••
               </button>
               <button
-                disabled={current.depth === 3 || !current.messages.length}
+                disabled={current.depth === 3}
                 onClick={() => openCreate()}
               >
                 <GitBranch size={15} />
-                {current.depth === 3
-                  ? "已达三级支线上限"
-                  : !current.messages.length
-                    ? "添加消息后可创建支线"
-                    : "创建子支线"}
+                {current.depth === 3 ? "已达三级支线上限" : "创建子支线"}
                 {current.depth < 3 && <Plus size={14} />}
               </button>
             </div>
@@ -472,7 +498,7 @@ export function Editor({
             IndexedDB 本地存储
           </span>
           <span>
-            ChatTree <i /> v0.2.1
+            ChatTree <i /> v0.2.2
           </span>
         </footer>
       </main>
@@ -499,10 +525,7 @@ export function Editor({
                 创建并列支线
               </button>
             )}
-            <button
-              disabled={!current.messages.length || current.depth === 3}
-              onClick={() => openCreate()}
-            >
+            <button disabled={current.depth === 3} onClick={() => openCreate()}>
               创建子支线
             </button>
             <button
@@ -617,15 +640,25 @@ export function Editor({
                     return;
                   }
                 } else if (modal === "create") {
+                  const empty = !current.messages.length;
+                  const text = String(f.get("anchor") ?? "").trim();
+                  if (empty && !text) {
+                    alert("请填写当前分支的首条消息");
+                    return;
+                  }
+                  const base = empty
+                    ? append(tree, current.id, text, "user")
+                    : tree;
+                  const parent = branch(base, current.id);
                   const next = createBranch(
-                    tree,
+                    base,
                     current.id,
-                    String(f.get("origin")),
+                    empty ? parent.messages[0].id : String(f.get("origin")),
                     title,
                   );
                   const child = branch(next, next.activeBranchId);
                   const index = (id: string) =>
-                    current.messages.findIndex((m) => m.id === id);
+                    parent.messages.findIndex((m) => m.id === id);
                   const at = index(child.originMessageId!);
                   if (
                     activeSegment &&
@@ -643,7 +676,19 @@ export function Editor({
                           ?.id ??
                         "",
                     );
-                    for (const b of [...lineage, current]) a.delete(b.id);
+                    for (const b of [...lineage, current]) {
+                      a.delete(b.id);
+                      if (b.parentBranchId)
+                        a.delete(
+                          b.originSegmentId ??
+                            segmentFor(
+                              tree,
+                              b.parentBranchId,
+                              b.originMessageId!,
+                            )?.id ??
+                            "",
+                        );
+                    }
                     return a;
                   });
                   setLocate((i) => i + 1);
@@ -697,8 +742,8 @@ export function Editor({
                       onChange={(e) => setRange(!!Number(e.target.value))}
                     >
                       <option value="0">新建主题</option>
-                      <option value="1" disabled={!root.messages.length}>
-                        从已有消息创建
+                      <option value="1" disabled={!options.length}>
+                        从已有消息创建（剩余 {options.length} 条）
                       </option>
                     </select>
                   </label>
@@ -706,12 +751,21 @@ export function Editor({
                     ["first", "last"].map((key, i) => (
                       <label key={key}>
                         {i ? "结束消息" : "起始消息"}
-                        <select name={key} defaultValue={target}>
-                          {root.messages.map((m, j) => (
-                            <option key={m.id} value={m.id}>
-                              {j + 1}. {m.content.slice(0, 48)}
-                            </option>
-                          ))}
+                        <select
+                          name={key}
+                          key={i ? startId : key}
+                          value={i ? undefined : startId}
+                          onChange={
+                            i ? undefined : (e) => setFirst(e.target.value)
+                          }
+                        >
+                          {(i ? ends : options).map(
+                            ({ message: m, index: j }) => (
+                              <option key={m.id} value={m.id}>
+                                {j + 1}. {m.content.slice(0, 48)}
+                              </option>
+                            ),
+                          )}
                         </select>
                       </label>
                     ))
@@ -724,19 +778,26 @@ export function Editor({
                 </>
               )}
               {modal === "create" ? (
-                <label>
-                  从哪条消息创建
-                  <select
-                    name="origin"
-                    defaultValue={origin || current.messages.at(-1)?.id}
-                  >
-                    {current.messages.map((m, i) => (
-                      <option key={m.id} value={m.id}>
-                        {i + 1}. {m.content.slice(0, 65)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                !current.messages.length ? (
+                  <label>
+                    当前分支的首条用户消息（作为分叉起点）
+                    <textarea name="anchor" required defaultValue={draft} />
+                  </label>
+                ) : (
+                  <label>
+                    从哪条消息创建
+                    <select
+                      name="origin"
+                      defaultValue={origin || current.messages.at(-1)?.id}
+                    >
+                      {current.messages.map((m, i) => (
+                        <option key={m.id} value={m.id}>
+                          {i + 1}. {m.content.slice(0, 65)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )
               ) : (
                 <>
                   <label>

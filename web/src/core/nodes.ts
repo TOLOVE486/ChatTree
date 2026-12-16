@@ -58,6 +58,37 @@ export function append(
     ),
   };
 }
+// Keep original positions so an interval cannot cross an occupied topic.
+export function availableMessages(tree: Conversation) {
+  const root = main(tree);
+  const positions = new Map(root.messages.map((m, i) => [m.id, i]));
+  const changes = new Int32Array(root.messages.length + 1);
+  for (const s of tree.segments) {
+    if (s.branchId !== root.id) continue;
+    changes[positions.get(s.firstMessageId)!]++;
+    changes[positions.get(s.lastMessageId)! + 1]--;
+  }
+  let used = 0;
+  return root.messages.flatMap((message, index) => {
+    used += changes[index];
+    return used ? [] : [{ message, index }];
+  });
+}
+export function rangeEnds(
+  options: ReturnType<typeof availableMessages>,
+  first: string,
+) {
+  const start = options.findIndex((o) => o.message.id === first);
+  if (start < 0) return [];
+  let end = start + 1;
+  while (
+    end < options.length &&
+    options[end].index === options[end - 1].index + 1
+  )
+    end++;
+  return options.slice(start, end);
+}
+
 export function topic(
   tree: Conversation,
   meta: Metadata,
@@ -83,6 +114,14 @@ export function topic(
       item,
     );
     source = [item.id, item.id];
+  } else {
+    const [first, last] = source;
+    if (
+      !rangeEnds(availableMessages(tree), first).some(
+        (o) => o.message.id === last,
+      )
+    )
+      throw Error("消息范围无效或已用于其他主题");
   }
   const id = crypto.randomUUID();
   segments.splice(index, 0, {
