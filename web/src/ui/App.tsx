@@ -1,3 +1,4 @@
+import { SplitView } from "./SplitView";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDownToLine,
@@ -167,7 +168,7 @@ export function Editor({
           <span className="logo">
             <GitFork size={24} />
           </span>
-          ChatTree <small className="version">v0.2.0</small>
+          ChatTree <small className="version">v0.2.1</small>
         </div>
         <div className="separator" />
         <button className="workspace-label" onClick={() => show("工作区")}>
@@ -227,7 +228,7 @@ export function Editor({
             </button>
           </div>
         </div>
-        <div className="workspace">
+        <SplitView>
           <TreeMap
             add={() => addTopic()}
             menu={(c) => {
@@ -464,14 +465,14 @@ export function Editor({
               </button>
             </div>
           </section>
-        </div>
+        </SplitView>
         <footer>
           <span>
             <HardDrive size={13} />
             IndexedDB 本地存储
           </span>
           <span>
-            ChatTree <i /> v0.2.0
+            ChatTree <i /> v0.2.1
           </span>
         </footer>
       </main>

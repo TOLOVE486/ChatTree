@@ -17,6 +17,32 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("http://localhost:5173");
+  const divider = page.getByRole("separator", {
+    name: "调整对话树和节点详情宽度",
+  });
+  const width = async () =>
+    (await page.locator(".inspector").boundingBox()).width;
+  const original = await width();
+  const box = await divider.boundingBox();
+  const x = box.x + 8,
+    y = box.y + 100;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 200, y, { steps: 8 });
+  await page.mouse.up();
+  const wider = await width();
+  assert.ok(wider > original + 190);
+  await page.reload();
+  await divider.waitFor();
+  assert.ok(Math.abs((await width()) - wider) < 1);
+  await divider.press("ArrowRight");
+  assert.ok((await width()) < wider);
+  await divider.dblclick();
+  assert.ok(Math.abs((await width()) - original) < 1);
+  await page.setViewportSize({ width: 540, height: 900 });
+  await divider.waitFor({ state: "hidden" });
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await divider.waitFor();
   const button = (name) => page.getByRole("button", { name, exact: true });
   const search = page.getByRole("textbox", { name: "搜索对话" });
   const state = () =>
@@ -54,6 +80,10 @@ try {
   assert.match(await page.locator(".highlight").innerText(), /分别指向哪里/);
   await page.getByLabel("模拟消息", { exact: true }).fill("深度三的浏览器测试");
   await button("添加消息").click();
+  assert.ok(
+    (await state()).branches.find((b) => b.id === "this").messages.at(-1)
+      .content === "深度三的浏览器测试",
+  );
   await page.reload();
   await page.getByText("深度三的浏览器测试", { exact: true }).waitFor();
   await button("返回主线").click();

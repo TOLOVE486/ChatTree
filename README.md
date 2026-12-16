@@ -1,10 +1,10 @@
-# ChatTree 0.2
+# ChatTree 0.2.1
 
 在本地整理 ChatGPT 长对话。首次启动会读取旧版存档，没有存档时显示 Java Practice Exam 示例。
 
 ## Windows 快速启动
 
-[下载 ChatTree-windows-v0.2.0.zip](https://github.com/TOLOVE486/ChatTree/archive/refs/heads/windows-v0.2.0.zip)。已安装 Node.js 的用户可以将压缩包全部解压到新目录，双击 Start-ChatTree.cmd，保持终端开启。若未自动打开，请访问 http://127.0.0.1:5272/ 并检查左上角 v0.2.0 标识。
+[下载 ChatTree-windows-v0.2.1.zip](https://github.com/TOLOVE486/ChatTree/archive/refs/heads/windows-v0.2.1.zip)。已安装 Node.js 的用户可以将压缩包全部解压到新目录，双击 Start-ChatTree.cmd，保持终端开启。若未自动打开，请访问 http://127.0.0.1:5272/ 并检查左上角 v0.2.1 标识。
 
 main 分支的 Code → Download ZIP 和 Source code 只含源码，需按下文安装依赖并构建后才能使用启动脚本。不同地址或端口的浏览器存储彼此独立，迁移旧记录请先在旧页面导出 JSON。
 
@@ -17,6 +17,8 @@ main 分支的 Code → Download ZIP 和 Source code 只含源码，需按下文
 所有解析都在浏览器内完成。读取 mapping 中可见的用户和助手文本，支持 Markdown、表格、代码高亮、数学公式与原文切换。ZIP 中能按引用匹配到的 PNG、JPEG、GIF、WebP 可点击查看原图，附件可下载。仅有 JSON 引用时会提示缺失，不会请求远程图片。隐藏消息、工具日志和不支持的媒体格式不会还原为聊天内容。官方格式可能变化，大文件受设备内存与浏览器配额限制。
 
 ## 整理对话
+
+- 拖动两栏间的竖线调整宽度，双击恢复默认。键盘聚焦分隔线后可用左右键调整，回车重置。浏览器会记住比例。
 
 - 在画布底部或节点详情选择「新增主线节点」。填写标题和首条用户消息，或选择已有主线消息的首尾范围。可追加或插入任意主线主题之前。选中主题后输入消息会续写到该主题末尾。选中树根则在完整主线末尾追加。
 - 右键节点或点详情下方的「•••」管理节点。删除主题保留原文，删除支线会移除其中的消息。可选择同时删除子树，或把子支线保留在上一级的分叉位置。删除根节点需确认删除整棵树。删除无法撤销，建议先导出。
